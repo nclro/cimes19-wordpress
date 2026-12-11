@@ -8,7 +8,8 @@ l'étape « Voies » de QuickDrawn. Les chemins de cette page se lisent depuis l
 |---|---|
 | `C19_Topo_CerclesVoies_2026-10_IMPA4.pdf` | le topo d'octobre 2026 (26 cercles = 26 lignes, 77 voies) ; remplacé à chaque nouveau topo |
 | `topo-vers-routes.py` | lit le topo et écrit le fichier des voies |
-| `routes.json` | le fichier écrit à partir du topo d'octobre 2026 |
+| `routes.json` | le fichier écrit à partir du topo d'octobre 2026, tel que le script le sort |
+| `quickdrawn-ladoumegue.zip` | l'archive exportée par QuickDrawn le 11/12/2026 (`plan.webp`, `plan.json`, `routes.json`) : le mur de Ladoumègue avec ses lignes et ses voies, à envoyer dans le menu Quickdrawn de WordPress. Son `routes.json` est corrigé à la main (couleurs grises, voie violette de la ligne 15, ligne 24b) : il n'est pas celui d'à côté |
 
 Il faut Python 3, Pillow (`python3-pil`) et poppler-utils (`pdftohtml`, `pdftoppm`).
 
