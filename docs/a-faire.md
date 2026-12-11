@@ -2,14 +2,12 @@
 
 ## Publier sur GitHub et finir la migration
 
-La branche `migration` réunit tout le dépôt en un seul commit, `[init]` (11/12/2026), prêt à être public. Reste :
+Fait le 11/12/2026 : le dépôt `nclro/cimes19-wordpress` a été supprimé (ses anciens commits contenaient des
+documents confidentiels) et recréé public, sans pull requests ni wiki, avec `migration` (un seul commit, `[init]`)
+pour branche par défaut ; la CI passe, et la release `v1.0.0` de l'extension est publiée. Reste :
 
-- supprimer sur GitHub le dépôt privé `nclro/cimes19-wordpress` (ses anciens commits contiennent des documents
-  confidentiels, lisibles par leur identifiant même une fois remplacés), le recréer public et vide, sans pull
-  requests ni wiki (Settings > General > Features : décocher « Pull requests » et « Wikis »), y envoyer `migration`
-  (`git push -u origin migration`, sans forcer), qui devient sa branche par défaut ;
-- vérifier que la CI passe, poser l'étiquette `v1.0.0` (procédure : `CLAUDE.md`, « Travailler sur l'extension »),
-  installer la 1.0.0 sur le site (à la main, une seule fois : les versions suivantes y seront proposées dans
+- installer la 1.0.0 sur le site (à la main, une seule fois : le zip de la release
+  https://github.com/nclro/cimes19-wordpress/releases/tag/v1.0.0 ; les versions suivantes y seront proposées dans
   Extensions), y cliquer « Activer les mises à jour auto » en face de l'extension si on le veut, puis y coller
   `docs/readme-site.html` : voir « Séparer le thème et l'extension », ci-dessous ;
 - plus tard, renommer `migration` en `main` sur GitHub (Settings > Branches, qui redirige l'ancien nom), puis sur
