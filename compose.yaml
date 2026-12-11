@@ -1,0 +1,68 @@
+# Copie locale du site cimes19.fr, pour tester le thème et l'extension avant de les installer.
+# Remplir (ou remettre à zéro) avec une sauvegarde UpdraftPlus : local/importer-sauvegarde.sh
+# Puis : docker compose up -d (lancer), docker compose stop (arrêter), site sur http://localhost:8088
+# wp-cli : docker compose run --rm wpcli plugin list
+# Tout (WordPress, thèmes, extensions, photos) est dans le volume « wp », comme sur le site : une nouvelle version du
+# thème s'installe en téléversant cimes-19-theme.zip (Apparence > Thèmes > Ajouter > Téléverser), une de l'extension
+# en téléversant cimes-19-extension.zip (Extensions > Ajouter > Téléverser) ; ou local/installer-extension.sh, et
+# local/installer-theme.sh dans le dépôt du thème (../cimes19-wordpress-theme).
+name: cimes19
+
+x-wordpress: &wordpress
+  environment:
+    WORDPRESS_DB_HOST: db
+    WORDPRESS_DB_USER: wordpress
+    WORDPRESS_DB_PASSWORD: wordpress
+    WORDPRESS_DB_NAME: wordpress
+    WORDPRESS_DEBUG: 1
+    # Pas de tâches planifiées ni d'appels vers l'extérieur (forum, Jetpack, sauvegardes distantes…) depuis la copie,
+    # sauf pour les mises à jour du thème et de l'extension depuis leurs releases GitHub (le zip d'une release est servi
+    # par *.githubusercontent.com) : WordPress n'interroge GitHub qu'après une réponse d'api.wordpress.org.
+    WORDPRESS_CONFIG_EXTRA: |
+      define( 'DISABLE_WP_CRON', true );
+      define( 'WP_HTTP_BLOCK_EXTERNAL', true );
+      define( 'WP_ACCESSIBLE_HOSTS', 'api.wordpress.org,api.github.com,github.com,*.githubusercontent.com' );
+      define( 'WP_ENVIRONMENT_TYPE', 'local' );
+      define( 'WP_DEBUG_LOG', true );
+      define( 'WP_DEBUG_DISPLAY', false );
+  volumes:
+    - wp:/var/www/html
+    - ./local/mu-plugins:/var/www/html/wp-content/mu-plugins:ro
+
+services:
+  db:
+    image: mysql:9.1
+    environment:
+      MYSQL_DATABASE: wordpress
+      MYSQL_USER: wordpress
+      MYSQL_PASSWORD: wordpress
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: mysqladmin ping -h 127.0.0.1 -uwordpress -pwordpress
+      interval: 3s
+      retries: 40
+
+  wordpress:
+    <<: *wordpress
+    image: wordpress:7.1-php8.3-apache
+    # Mots de passe simples : la copie n'est joignable que depuis cette machine.
+    ports:
+      - 127.0.0.1:8088:80
+    depends_on:
+      db:
+        condition: service_healthy
+
+  wpcli:
+    <<: *wordpress
+    image: wordpress:cli-php8.3
+    user: "33:33"
+    entrypoint: wp
+    profiles: [outils]
+    depends_on:
+      - wordpress
+
+volumes:
+  db:
+  wp:

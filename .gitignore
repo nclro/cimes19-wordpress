@@ -1,0 +1,13 @@
+# Dossiers de la racine dont le nom commence par « _ » : travail local, jamais dans git
+# (dont « _backup updraft/ », les sauvegardes du site, et « _inauguration/ », des photos)
+/_*/
+# Sauvegardes UpdraftPlus (plusieurs Go) posées à la racine par mégarde
+/backup_*
+# Fichiers de sauvegarde d'éditeur
+*~
+# Réglages d'IntelliJ (propres à chaque ordinateur)
+/.idea/
+# Instructions privées ou propres à cette machine pour Claude Code
+/CLAUDE.local.md
+# Zip de l'extension, fait par local/installer-extension.sh ; celui de chaque version est sur sa release GitHub
+/cimes-19-extension.zip

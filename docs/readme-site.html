@@ -1,0 +1,439 @@
+<!-- wp:heading {"level":1} -->
+<h1 class="wp-block-heading">README : notes techniques du site Cimes 19</h1>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>Page privée, réservée aux administrateurs et éditeurs. Elle résume comment le site est construit et comment le modifier. <strong>À mettre à jour à chaque changement.</strong></p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph -->
+<p>État décrit : thème <strong>Cimes 19, version 1.0.0</strong> et extension <strong>Cimes 19, version 1.0.0</strong>. Le 11 décembre 2026, le thème 1.5.10 (installé le 4 décembre 2026) a été coupé en deux : le thème garde l'apparence du site, l'extension fait le reste (agenda, pastilles, sorties terminées, calendrier de la grimpe). La numérotation est repartie de zéro.</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading">1. L'essentiel</h2>
+<!-- /wp:heading -->
+
+<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li><strong>Thème : « Cimes 19 »</strong>, un thème enfant de <strong>Twenty Twenty-Five</strong> (le thème officiel de WordPress).<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li>Twenty Twenty-Five fournit la base et reçoit les mises à jour de WordPress.</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li>« Cimes 19 » n'ajoute que ce qui est propre au club : couleurs, police, en-tête, pied de page, modèles de pages, CSS.</li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list --></li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><strong>Le thème est un fichier <code>cimes-19-theme.zip</code></strong>, qui contient un dossier <code>cimes-19</code> : c'est le nom de ce dossier qui compte pour WordPress, pas celui du fichier. En <strong>garder une copie hors du site</strong> (Drive, clé USB…), avec ce README. C'est la source à modifier puis à réinstaller. Le fichier <code>readme.txt</code> du thème détaille « où modifier quoi ».</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><strong>Le dossier doit toujours s'appeler <code>cimes-19</code></strong> : avec un autre nom, WordPress y voit un autre thème (c'est ce qui s'est passé avec l'ancien nom « Cimes 2026 »).</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><strong>Extension : « Cimes 19 »</strong> (Extensions), ce que fait le site à côté du thème : correctifs de l'agenda Event Post, pastilles de filtre d'Actus &amp; sorties, passage des sorties terminées dans « On y était », calendrier de la grimpe, cache vidé à l'enregistrement d'un menu ou d'une composition. Elle est un fichier <code>cimes-19-extension.zip</code>, qui contient un dossier <code>cimes-19-extension</code> (nom à garder lui aussi) ; son <code>readme.txt</code> détaille « où modifier quoi ». <strong>La garder active</strong> : sans elle, le site s'affiche, mais sans pastilles ni calendrier, avec les défauts de l'agenda, et les sorties ne passent plus dans « On y était » (l'administration le signale). Elle ne se met jamais à jour toute seule : une nouvelle version s'installe par téléversement (§3).</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li>Le <strong>CSS additionnel</strong> (Apparence &gt; Personnaliser) n'est plus utilisé : tout le style est dans le thème. Le laisser vide.</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li>Après toute modification du thème, de l'extension, d'un style ou d'une page : <strong>vider le cache</strong> (WP Fastest Cache, voir §8 ; après une nouvelle version du thème ou de l'extension, « Vider le cache et les CSS/JS minifiés »). Sinon, les visiteurs voient l'ancienne version.</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li>L'ancien thème « cimes » (Sage / Bootstrap 3, plus maintenu) est encore installé, désactivé. Son ancien CSS additionnel n'est plus chargé. Il peut être supprimé dès qu'on est sûr de ne plus en avoir besoin.</li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading">2. Extensions utilisées</h2>
+<!-- /wp:heading -->
+
+<!-- wp:table -->
+<figure class="wp-block-table"><table class="has-fixed-layout"><thead><tr><th>Extension</th><th>Rôle</th></tr></thead><tbody><tr><td>Cimes 19</td><td>Ce que fait le site à côté du thème : correctifs d'Event Post, pastilles, sorties terminées, calendrier de la grimpe (§1, §3)</td></tr><tr><td>Event Post</td><td>Agenda : calendrier, liste et pages d'évènements (§5)</td></tr><tr><td>WP Discourse</td><td>Liaison avec le forum FSGT : pas d'envoi automatique (§6)</td></tr><tr><td>Newsletter</td><td>Lettre d'information</td></tr><tr><td>Jetpack</td><td>Services WordPress.com</td></tr><tr><td>WP Fastest Cache</td><td>Cache des pages (§8)</td></tr><tr><td>UpdraftPlus</td><td>Sauvegardes du site</td></tr><tr><td>WP Mail SMTP</td><td>Envoi des e-mails du site</td></tr><tr><td>User Switching</td><td>Se mettre à la place d'un autre compte (pour vérifier ce qu'il voit)</td></tr></tbody></table></figure>
+<!-- /wp:table -->
+
+<!-- wp:paragraph -->
+<p>Désactivées le 01/12/2026, mais gardées installées (on peut les réactiver) : <strong>ACF</strong>, dont les champs ne servaient qu'à l'ancien thème, et <strong>Easy Table of Contents</strong>, dont seul le Guide du grimpeur avait un sommaire.</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph -->
+<p>L'extension Cimes 19 corrige plusieurs défauts d'<strong>Event Post</strong> (fichier <code>inc/event-post.php</code>) :</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li>il charge <strong>jQuery</strong>, que l'extension utilise sans le demander et que Twenty Twenty-Five ne charge pas. Sans ça, les boutons « mois précédent / suivant » du calendrier ne marchent plus ;</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li>il garde les évènements du jour dans la liste jusqu'au soir, et fait marcher les pages 2, 3… de la liste (§5).</li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading">3. Le thème et l'extension « Cimes 19 » : où modifier quoi</h2>
+<!-- /wp:heading -->
+
+<!-- wp:table -->
+<figure class="wp-block-table"><table class="has-fixed-layout"><thead><tr><th>Je veux changer…</th><th>Fichier du thème (ou de l'extension, s'il est précisé)</th><th>Ou dans WordPress</th></tr></thead><tbody><tr><td>Couleurs, police, tailles des titres, liens, boutons</td><td><code>theme.json</code></td><td>Apparence &gt; Éditeur &gt; <strong>Styles</strong></td></tr><tr><td>Le menu</td><td>—</td><td>Apparence &gt; Éditeur &gt; <strong>Navigation</strong> (§7)</td></tr><tr><td>L'en-tête (bande noire du menu, loupe de recherche)</td><td><code>parts/header.html</code></td><td>Apparence &gt; Éditeur &gt; Modèles</td></tr><tr><td>Le pied de page (l'année du copyright se met à jour toute seule)</td><td><code>parts/footer.html</code>, <code>patterns/pied.php</code></td><td>idem</td></tr><tr><td>L'accueil (voir §4)</td><td><code>templates/front-page.html</code></td><td>Apparence &gt; Modèles &gt; Cimes 19 &gt; Page d'accueil</td></tr><tr><td>Les textes « On grimpe ici » et « En quelques mots » de l'accueil</td><td><code>parts/on-grimpe-ici.html</code>, <code>parts/en-quelques-mots.html</code></td><td>Apparence &gt; Modèles &gt; Cimes 19 &gt; <strong>Page d'accueil</strong>, puis cliquer dans la partie</td></tr><tr><td>La liste d'Actus &amp; sorties (page dont l'adresse est <code>news</code>) : 20 articles par page</td><td><code>templates/page-news.html</code></td><td>Apparence &gt; Éditeur &gt; Modèles</td></tr><tr><td>Les pastilles de filtre d'Actus &amp; sorties (Tout, Vie du club, FSGT…) : lesquelles, leur texte, leur ordre, leurs groupes</td><td>extension : <code>inc/pastilles.php</code> (le code seulement)</td><td>Apparence &gt; Éditeur &gt; Navigation &gt; « Pastilles Actus &amp; sorties » (§4)</td></tr><tr><td>Les pages de catégorie (Sorties, FSGT…)</td><td><code>templates/archive.html</code></td><td>idem</td></tr><tr><td>Articles / pages / recherche / page 404</td><td><code>templates/single.html</code>, <code>page.html</code>, <code>search.html</code>, <code>404.html</code></td><td>idem</td></tr><tr><td>La carte d'article des listes (Actus &amp; sorties, catégories, recherche)</td><td><code>inc/carte-article.php</code> (un seul endroit)</td><td>—</td></tr><tr><td>La photo du bandeau des pages, des catégories et de la recherche</td><td>—</td><td>Apparence &gt; Éditeur &gt; Compositions &gt; « <strong>Bandeau</strong> »</td></tr><tr><td>Bannières, encadrés, cartes, agenda… (le style fin)</td><td><code>style.css</code> (sommaire en tête du fichier)</td><td>—</td></tr><tr><td>Le logo</td><td><code>assets/images/logo-cimes19.png</code></td><td>—</td></tr><tr><td>Réglages divers du thème (images, bandeaux, boucles de l'accueil, menu de l'en-tête)</td><td><code>functions.php</code> (commenté en français)</td><td>—</td></tr><tr><td>Correctifs de l'agenda (Event Post)</td><td>extension : <code>inc/event-post.php</code></td><td>—</td></tr><tr><td>Passage des sorties terminées dans « On y était » (délai pour une sortie sans date)</td><td>extension : <code>inc/sorties-terminees.php</code></td><td>—</td></tr><tr><td>Le calendrier de la grimpe : noms des lieux, mot mis en avant (« Voisins »), couleurs des murs (§5)</td><td>extension : <code>assets/js/calendrier.js</code> (en tête : <code>LIEUX</code>, <code>EN_GRAS</code>) ; thème : <code>style.css</code> section 9</td><td>Le texte et le bouton : la page « Calendrier de la grimpe »</td></tr></tbody></table></figure>
+<!-- /wp:table -->
+
+<!-- wp:paragraph -->
+<p><strong>Deux façons de modifier :</strong></p>
+<!-- /wp:paragraph -->
+
+<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li><strong>Dans WordPress</strong> (Apparence &gt; Éditeur) : simple et immédiat. Les changements sont enregistrés dans la base du site et <strong>passent devant les fichiers du thème</strong>. Ils ne sont pas dans le .zip. Pour revenir à la version du thème : sur le modèle ou le style concerné, menu ⋮ &gt; <strong>Réinitialiser</strong>.</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><strong>Dans les fichiers du thème</strong> : modifier le dossier <code>cimes-19</code>, augmenter le numéro de <code>Version</code> en tête de <code>style.css</code> <strong>et</strong> de <code>readme.txt</code>, refaire le .zip, puis <strong>Apparence &gt; Thèmes &gt; Ajouter un thème &gt; Téléverser</strong> &gt; « <strong>Remplacer l'actuel par la version téléversée</strong> », puis, dans WP Fastest Cache, « Vider le cache et les CSS/JS minifiés ». Si possible, tester d'abord sur une copie du site.</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><strong>Dans les fichiers de l'extension</strong> : le dossier <code>cimes-19-extension</code>, dans le dépôt GitHub <code>nclro/cimes19-wordpress</code>, qui publie chaque version (page « Releases » du dépôt ; procédure dans son <code>CLAUDE.md</code>). Une nouvelle version est proposée dans <strong>Extensions</strong>, comme les autres mises à jour, et s'installe toute seule si « Activer les mises à jour auto » a été cliqué en face de l'extension ; le cache et les CSS/JS minifiés sont alors vidés tout seuls. À la main : télécharger le .zip de la release, puis <strong>Extensions &gt; Ajouter une extension &gt; Téléverser une extension</strong> &gt; « <strong>Remplacer l'actuelle par la version téléversée</strong> », puis vider le cache de la même façon.</li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list -->
+
+<!-- wp:heading {"level":3} -->
+<h3 class="wp-block-heading">Classes et blocs à utiliser dans l'éditeur</h3>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>Ces mises en forme ne s'appliquent que si on les demande. La classe se met dans le panneau de droite du bloc : <strong>Avancé &gt; Classe(s) CSS additionnelle(s)</strong>.</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li><strong>Bandeau photo avec le titre dessus</strong> (toutes les pages du menu) : c'est la composition synchronisée « <strong>Bandeau</strong> », la même partout.<ol><li>En <strong>tout premier</strong> bloc de la page : <strong>+</strong> &gt; Compositions &gt; <strong>Mes compositions</strong> &gt; « Bandeau ».</li><li>Cliquer sur les deux textes et taper la <strong>rubrique</strong> (ex. « L'asso », « Venir grimper », ou rien) et le <strong>titre</strong> de la page. Seuls ces deux textes changent d'une page à l'autre.</li></ol>La photo prend alors toute la largeur de l'écran, collée sous le menu, et le titre normal de la page est masqué. <strong>Changer la photo</strong> (ou son cadrage, l'assombrissement) : Apparence &gt; Éditeur &gt; Compositions &gt; « Bandeau », puis Enregistrer (le cache est vidé tout seul). Le changement vaut pour toutes les pages ; les catégories et la recherche reprennent la photo et son cadrage, mais leur assombrissement est réglé dans le thème (<code>archive.html</code>, <code>search.html</code>). Ne pas « détacher » le bandeau dans une page : la page aurait sa propre copie, qui ne suivrait plus. <strong>Modifier « Bandeau », ne jamais le supprimer</strong> : les pages y sont reliées par son numéro ; une composition recréée en a un autre, et il faudrait remettre le bandeau (rubrique et titre compris) dans chaque page.<br>Pour le recréer quand même : Apparence &gt; Éditeur &gt; Compositions &gt; <strong>+</strong> (Ajouter une composition), interrupteur « Synchronisée » <strong>activé</strong> (une composition non synchronisée ne propose pas les remplacements, et ce choix ne se change plus ensuite). Dedans, un bloc <strong>Bannière</strong> : la photo, superposition noire vers 55, contenu en bas à gauche, classe <code>c19-entete</code> (Avancé &gt; Classe(s) CSS additionnelle(s)) ; dans la bannière, un paragraphe court (la rubrique) puis un <strong>Titre H1</strong> ; sur chacun des deux textes, Avancé &gt; <strong>Activer les remplacements</strong> (noms « Rubrique » et « Titre »). Une bannière ordinaire réglée ainsi s'affiche de la même façon, mais sans être commune aux pages.</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><strong>Encadré d'info</strong> (fond crème, barre orange) : transformer le paragraphe en bloc <strong>Citation en exergue</strong>, ou ajouter la classe <code>c19-encadre</code> à n'importe quel bloc.</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><strong>Liens en cartes cliquables</strong> (bas de page) : sélectionner les paragraphes de liens, faire <strong>Grouper</strong>, puis ajouter la classe <code>c19-liens</code>.</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><strong>Pages Tutos</strong> (reconnues par leur adresse, qui commence par <code>formation-tutos</code> : « les bases », « la couenne ») : un paragraphe entièrement en gras prend l'allure d'un titre. Un paragraphe qui commence par du gras (« <strong>Attention :</strong> suite… ») peut aussi être pris pour un titre : dans ce cas, utiliser un vrai bloc Titre H3.</li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list -->
+
+<!-- wp:paragraph -->
+<p><strong>Couleurs imposées</strong> : dans le contenu des pages, les liens sont toujours orange, les titres h2/h3 toujours foncés et les boutons toujours orange à coins arrondis. Les couleurs choisies à la main dans l'éditeur sont volontairement ignorées, pour garder un site homogène.</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading">4. Accueil, Actus &amp; sorties, catégories, articles</h2>
+<!-- /wp:heading -->
+
+<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li><strong>Accueil</strong> : logo, texte d'intro (le contenu de la page d'accueil), puis :<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li>« <strong>A la une</strong> » : carrousel des 3 derniers articles de la catégorie <strong>A la une</strong> ;</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li>« <strong>Dernières actus</strong> » : les 4 derniers articles, sans ceux déjà affichés dans « A la une », et le bouton « Toute l'actu → » ;</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li>« <strong>On grimpe ici (et là)</strong> » (« ici » mène à Ladoumègue, « là » aux Lilas ; avec les liens « Calendrier de la grimpe → », vers la page du calendrier, et « Le topo → », vers la page du topo) et « <strong>En quelques mots</strong> » : textes modifiables (§3) ;</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li>« <strong>Les sorties</strong> » : les 4 derniers articles de la catégorie <strong>Sorties</strong>, sans ceux déjà affichés plus haut, et le bouton « Toutes les sorties → ». La bande disparaît s'il n'y a rien à afficher. Elle ne montre que des sorties à venir (voir « Sorties terminées » plus bas).</li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list --></li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><strong>Actus &amp; sorties</strong> (<code>/news/</code>, entrée du menu) : la bannière de la page, des <strong>pastilles de filtre</strong> (Tout │ Vie du club, FSGT, Formation, Bleau, Divers │ Sorties, On y était, Récits), puis 20 articles par page avec pagination. Chaque pastille mène à la page de sa catégorie, qui affiche la même barre avec sa pastille en évidence. Chaque carte affiche l'image, la date, le titre et les <strong>catégories cliquables</strong>.</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><strong>Modifier les pastilles</strong> (marche à suivre juste après cette liste) : Apparence &gt; Éditeur &gt; Navigation &gt; menu « <strong>Pastilles Actus &amp; sorties</strong> », comme le menu principal. Un lien (vers une catégorie, ou vers la page Actus &amp; sorties pour « Tout ») = une pastille, avec le texte du lien ; un sous-menu = un groupe, séparé du reste par un trait (son nom n'est pas affiché ; si le sous-menu a lui-même un lien, ce lien devient la première pastille du groupe) ; l'ordre du menu = l'ordre des pastilles. Le cache est vidé tout seul à l'enregistrement. Une catégorie supprimée perd sa pastille d'elle-même ; recréée, elle doit être ajoutée de nouveau au menu. Ce menu n'a été créé qu'une fois : supprimé, il n'est pas recréé et la barre disparaît.</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><strong>Sorties terminées</strong> : chaque nuit (vers 0 h 05, ou à la première visite du site qui suit), un article de la catégorie <strong>Sorties</strong> dont la sortie est terminée passe dans <strong>On y était</strong> : la catégorie Sorties est remplacée, les autres (Vie du club, FSGT, A la une…) restent. « Terminée » se lit dans la <strong>date de fin saisie dans l'agenda</strong> (encadré des dates d'Event Post) : la sortie bascule le lendemain de son dernier jour, que la date ait une heure ou non. <strong>Conseil : toujours saisir les dates de la sortie dans l'agenda.</strong> Sans date, l'article bascule <strong>6 mois</strong> après sa publication. Un article n'est déplacé qu'une fois : si on lui remet la catégorie Sorties à la main, il la garde.</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><strong>Pages de catégorie, d'archives et de recherche</strong> : un bandeau avec la même photo que le bandeau d'Actus &amp; sorties (composition « Bandeau »), « Actus &amp; sorties » (« Recherche » pour la recherche) au-dessus du nom de la catégorie, sa description, puis les mêmes cartes. Les pages de catégorie et d'étiquette ont aussi les pastilles de filtre ; elles affichent le nombre d'articles réglé dans <strong>Réglages &gt; Lecture</strong> (20, comme Actus &amp; sorties).</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><strong>Articles</strong> : en tête, un bandeau avec l'<strong>image mise en avant</strong>, les catégories, le titre et la date. Si l'article n'a pas d'image mise en avant, ou si elle fait moins de 1000 px de large, le bandeau est noir, sans photo. <strong>Conseil : une image mise en avant d'au moins 1000 px de large.</strong> Dans le carrousel « A la une », une petite image est affichée sur un fond flou.</li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list -->
+
+<!-- wp:heading {"level":3} -->
+<h3 class="wp-block-heading">Ajouter, déplacer ou retirer une pastille</h3>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>La liste qui s'affiche à gauche quand on clique sur « Pastilles Actus &amp; sorties » dans Navigation permet seulement de <strong>déplacer</strong> (⋮ &gt; « Monter » / « Descendre ») ou de <strong>retirer</strong> une pastille (⋮ &gt; « Retirer … ») ; enregistrer ensuite. Pour en <strong>ajouter</strong> une, il faut ouvrir le menu dans l'éditeur. La catégorie doit déjà exister (Articles &gt; Catégories).</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:list {"ordered":true} -->
+<ol class="wp-block-list"><!-- wp:list-item -->
+<li>Apparence &gt; Éditeur &gt; <strong>Navigation</strong> : à côté de « Pastilles Actus &amp; sorties », cliquer sur <strong>⋮</strong> (Actions) puis <strong>« Modifier »</strong>. Le menu s'affiche au centre de l'écran.</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li>Sélectionner le bloc <strong>Navigation</strong> entier, pas un de ses liens : cliquer sur un lien du menu, puis sur la première icône à gauche de la petite barre d'outils qui apparaît (elle sélectionne le bloc parent, Navigation). Autre moyen : l'icône à trois lignes en haut à gauche ouvre la liste des blocs de la page ; y cliquer sur « Navigation ».</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li>Dans le panneau de droite (bouton <strong>« Réglages »</strong> en haut à droite s'il est fermé), onglet <strong>« Vue en liste »</strong> : il affiche « Structure du menu de navigation : Pastilles Actus &amp; sorties ».</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li>Sur la ligne du <strong>groupe</strong> (« Le club » ou « Les sorties ») : <strong>⋮</strong> (Options) puis <strong>« Ajouter un lien de sous-menu »</strong>. Un lien vide s'ajoute à la fin du groupe, avec le champ « Rechercher ou saisir une URL ».</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li>Taper le nom de la catégorie et choisir le résultat de type <strong>catégorie</strong> (pas une page ni un article du même nom : sa pastille ne serait pas mise en évidence sur sa page).</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li>La placer : <strong>⋮ &gt; « Monter » / « Descendre »</strong>, ou la glisser dans la liste.</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li>Texte de la pastille : c'est le nom de la catégorie. Pour le raccourcir (ex. « Récits ») : cliquer sur le lien dans la liste, puis changer le champ <strong>« Texte »</strong> dans l'onglet « Réglages ».</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><strong>« Enregistrer »</strong> en haut à droite. Le cache est vidé tout seul : la barre est à jour sur le site.</li>
+<!-- /wp:list-item --></ol>
+<!-- /wp:list -->
+
+<!-- wp:paragraph -->
+<p><strong>Attention</strong> : n'utiliser « Ajouter un lien de sous-menu » que sur la ligne d'un groupe. Sur un lien simple, comme « Tout », cette action le transforme en groupe : l'extension garde toutes les pastilles affichées, mais le menu devient trompeur. Pour annuler, Ctrl+Z avant d'enregistrer.</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading">5. Agenda (Event Post)</h2>
+<!-- /wp:heading -->
+
+<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li>Page Agenda à l'adresse <strong>/agenda/</strong>.</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><strong>Saisir les heures</strong> d'un évènement (début et fin) dans l'encadré des dates d'Event Post, même si l'heure figure dans le titre : elles s'affichent dans l'agenda et dans les exports vers les calendriers (Google, Outlook, ical).</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><strong>Couleurs par catégorie</strong> (barre à gauche des cartes de la liste) : Sorties vert <code>#2e8b57</code>, FSGT rouge <code>#c8372d</code>, Formation orange <code>#d9822b</code>, Vie du club bleu <code>#1769c2</code>. Si un évènement a plusieurs catégories, la couleur Sorties l'emporte. Ces règles reposent sur l'adresse (slug) des catégories : <code>sortie</code>, <code>fsgt</code>, <code>formation</code> et <code>vie-du-club</code>. <strong>Changer une de ces adresses casse la couleur et le filtre</strong> correspondants.</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><strong>Calendrier</strong> : jours passés grisés, jour courant encadré en orange. Sur mobile, chaque évènement est réduit à une petite pastille.</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><strong>Liste</strong> : évènements à venir, la date en premier, en orange, au-dessus du titre. Un évènement reste dans la liste jusqu'au soir de son dernier jour (même saisi sans heure). La liste est découpée en pages, avec en dessous les liens <strong>«  1  2  »</strong>.</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><strong>Filtres de la liste</strong> : un bloc <strong>HTML personnalisé</strong> placé sous le titre « Liste », qui fonctionne sans JavaScript. Le code est en commentaire dans la section 8 de <code>style.css</code>. Pour ajouter une catégorie, il faut :<ul><li>ajouter une ligne <code>&lt;label&gt;</code> dans ce bloc ;</li><li><strong>et</strong> ajouter dans <code>style.css</code> (section 8) sa couleur (« couleur par catégorie ») et sa ligne dans la règle qui masque les autres évènements.</li></ul>Le calendrier, lui, n'est pas filtré.</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><strong>Page d'un évènement</strong> : l'encadré des dates, de l'export et des catégories est remonté en haut du texte.</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><strong>Carte des évènements</strong> : vide pour l'instant. Il faudrait une adresse avec coordonnées GPS sur chaque évènement.</li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list -->
+
+<!-- wp:heading {"level":3} -->
+<h3 class="wp-block-heading">Calendrier de la grimpe (créneaux, référents, inscrits)</h3>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>Page « <strong>Calendrier de la grimpe</strong> », adresse <code>/le-mur/calendrier-des-referents/</code> (menu Venir grimper, lien « Calendrier de la grimpe → » de l'accueil). Le <strong>tableur Google</strong> des créneaux reste la référence : chacun s'y inscrit, la page ne fait que le lire.</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li><strong>Ce que fait l'extension Cimes 19</strong> : à chaque visite, elle lit le tableur directement chez Google (toujours à jour, sans passer par le cache du site) et choisit l'onglet de la <strong>semaine en cours</strong> d'après le nom des onglets (le dimanche, la semaine suivante), où qu'il soit dans la liste. Il affiche au-dessus les créneaux <strong>jour par jour</strong>, et dans chaque jour Ladoumègue puis Les Lilas : le référent (barre verte s'il y en a un, orange sinon), les inscrits et un lien « S'inscrire » qui ouvre le tableur sur la ligne des jours, dans la colonne du créneau. Les jours passés sont repliés en tête, le tableur complet est en bas, dans « Voir le calendrier complet ».</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><strong>Dans la page</strong> : un bloc <strong>Groupe</strong> avec la classe <code>c19-calendrier</code> (Avancé &gt; Classe(s) CSS additionnelle(s)) contient le texte d'introduction, le bouton « S'inscrire sur le calendrier » (lien vers le tableur) et un bloc <strong>HTML personnalisé</strong> avec l'<code>&lt;iframe&gt;</code> du tableur. Sans cette classe, la page affiche le tableur seul, comme avant.</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><strong>Dans le tableur</strong>, pour que les créneaux soient lus :<ul><li>un onglet par semaine, nommé comme « 30 nov. au 5 déc. », « 7 au 12 déc. » ou « 30/11 au 5/12 » (les autres onglets, « Objets perdus »…, sont ignorés) ;</li><li>une ligne des jours (« lundi 30 », « mercredi 2 »…) et, juste en dessous, la ligne des créneaux (« C19 - Voisins » puis, à la ligne, l'horaire « 12h-13h30 ») ;</li><li>dans la colonne A, les lignes « Référent… » et « Grimpeur… » ;</li><li>en première ligne, au-dessus de chaque partie, un titre qui contient le lieu (« Ladoumègue », « Lilas »).</li></ul>Les colonnes et lignes masquées sont ignorées. Le tableur doit rester partagé en lecture pour « tous ceux qui ont le lien ».</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><strong>Si la disposition change</strong> (à la rentrée par exemple), si la semaine ne peut pas être datée ou si le dernier onglet est plus ancien que la semaine précédente, ou si Google ne répond pas dans les 20 secondes : la page affiche le tableur, comme avant, ouvert sur le bon onglet, avec au-dessus une ligne grise qui dit pourquoi (par exemple « Google n'a pas répondu à temps : voici le tableur. »). Rien ne casse. C'est aussi le cas si Google ne dit pas quelles colonnes sont masquées : sinon, les créneaux masqués (le samedi après-midi par exemple) s'afficheraient comme s'ils existaient. Chaque lecture chez Google qui échoue est refaite une fois.</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><strong>Réglages</strong> (en tête de <code>assets/js/calendrier.js</code>, dans l'extension) : <code>LIEUX</code> (reconnaître un lieu dans le titre de sa partie, son nom affiché, sa clé de couleur) et <code>EN_GRAS</code> (mots mis en avant dans une pastille, aujourd'hui « Voisins »). Couleur de chaque mur : <code>style.css</code> du thème, section 9.</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><strong>Essayer une autre date</strong> : ajouter <code>?c19-date=2026-12-06</code> (ou <code>2026-12-06T21:00</code>) à l'adresse de la page. Cela ne change l'affichage que pour soi.</li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading">6. Forum FSGT (WP Discourse)</h2>
+<!-- /wp:heading -->
+
+<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li><strong>Rien ne part automatiquement sur le forum</strong> (forum.montagne-escalade-fsgt.org). La catégorie « Publier sur le forum » (adresse <code>forum-fsgt</code>), qui déclenchait l'envoi, a été supprimée.</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li>L'extension <strong>WP Discourse</strong> reste installée (connexion au forum : <strong>Réglages &gt; WP Discourse</strong>). Y laisser « <strong>Auto Publish</strong> » décoché, sinon tous les articles partiraient sur le forum. Un article ne part sur le forum que si on le demande à la main, dans le panneau Discourse de l'éditeur.</li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading">7. Menu</h2>
+<!-- /wp:heading -->
+
+<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li>Le menu se modifie dans <strong>Apparence &gt; Éditeur &gt; Navigation</strong>, menu « <strong>Primary navigation</strong> ». Le thème le relie à l'en-tête par son adresse interne (<code>primary-navigation</code>) : on peut le renommer, mais pas le supprimer (l'en-tête prendrait alors le menu publié le plus récent, par exemple celui des pastilles). Le cache est vidé tout seul quand on enregistre un menu.</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><strong>Apparence &gt; Menus</strong> ne sert plus : ses changements n'apparaissent pas sur le site.</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><strong>Actus &amp; sorties</strong> est un lien simple, sans sous-menu : les rubriques sont les pastilles de filtre de la page (§4). <strong>Ressources</strong> (Prêt de matériel, Guide du grimpeur, Tutos) n'a pas de page à elle : elle ne fait qu'ouvrir son sous-menu.</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li>Le lien <strong>Forum</strong> s'ouvre dans un nouvel onglet. Pour un lien : le sélectionner dans la Navigation, puis cocher « Ouvrir dans un nouvel onglet ».</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li>Sur téléphone (moins de 600 px de large), le menu devient un bouton ☰. Sur tablette, il reste affiché en entier, sur deux lignes si besoin.</li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading">8. Cache (WP Fastest Cache)</h2>
+<!-- /wp:heading -->
+
+<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li>Extension active, avec « Combine CSS » et « Combine JS ».</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li>Après chaque modification, cliquer sur <strong>Vider le cache</strong> (barre d'administration ou réglages de l'extension). Exception : l'enregistrement d'un menu (Navigation) ou d'une composition (« Bandeau »…) le vide tout seul (extension Cimes 19). Après une nouvelle version du thème, cliquer plutôt sur <strong>Vider le cache et les CSS/JS minifiés</strong> : le style du thème est gardé dans un fichier « minifié » qui, sinon, n'est pas renouvelé.</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li>Si la liste de l'agenda ne change pas d'un jour à l'autre (évènements passés encore affichés), c'est que la page vient du cache : régler dans WP Fastest Cache une expiration du cache, par exemple chaque jour vers 1 h.</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li>Si une page s'affiche mal après une mise à jour d'extension : décocher les options Combine / Minify une par une pour trouver laquelle pose problème.</li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading">9. Mises à jour</h2>
+<!-- /wp:heading -->
+
+<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li><strong>Twenty Twenty-Five</strong> se met à jour normalement : les réglages de « Cimes 19 » passent toujours devant. Après une mise à jour, jeter un œil à l'accueil, à Actus &amp; sorties et à l'agenda, puis vider le cache.</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li>Après une mise à jour d'<strong>Event Post</strong>, vérifier l'agenda (boutons du calendrier, liste, pages 2…) et, le lendemain d'une sortie, son passage dans « On y était » : l'extension Cimes 19 s'appuie sur le fonctionnement interne d'Event Post (date de fin enregistrée dans le champ <code>event_end</code>).</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><strong>Ne jamais modifier les fichiers de Twenty Twenty-Five</strong> : ils sont écrasés à chaque mise à jour. Tout se fait dans le thème et l'extension « Cimes 19 ».</li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading">10. Points fragiles</h2>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>Le thème et l'extension repèrent les catégories et les pages par leur <strong>adresse</strong> (slug), jamais par leur numéro : une catégorie supprimée puis recréée avec la même adresse continue de fonctionner. En revanche, <strong>changer l'une de ces adresses casse la fonction correspondante</strong> :</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li><code>a-la-une</code> : le carrousel « A la une » de l'accueil ;</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><code>sortie</code> et <code>on-y-etait</code> : la bande « Les sorties » de l'accueil, la couleur et le filtre de l'agenda (<code>sortie</code>), et le passage chaque nuit des sorties terminées de l'une à l'autre ;</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><code>fsgt</code>, <code>formation</code>, <code>vie-du-club</code> : couleurs et filtres de l'agenda ;</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li>le menu de l'en-tête est retrouvé par son adresse interne <code>primary-navigation</code> (menu « Primary navigation ») : ne pas le supprimer ;</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li>le menu « Pastilles Actus &amp; sorties » est retrouvé par son adresse interne <code>pastilles-actus-sorties</code>, donnée à sa création : on peut le renommer, mais un menu recréé à la main ne serait pas reconnu ;</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><code>news</code> : la page Actus &amp; sorties (son modèle, sa liste d'articles et la pastille « Tout ») ;</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li>adresses commençant par <code>formation-tutos</code> : la mise en forme des pages Tutos ;</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li>classe <code>c19-calendrier</code> sur le groupe de la page Calendrier de la grimpe, noms des onglets et disposition du tableur Google (§5) : sans eux, la page affiche le tableur seul, sans les créneaux jour par jour.</li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading">11. Reste à faire</h2>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>Repéré lors de l'analyse du site du 22 novembre 2026 ; à revérifier, certains points ont peut-être été réglés depuis.</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li><strong>Liens morts</strong> :<ul><li><code>/lasso/le-collectif-danimation/</code> : à remplacer par la bonne adresse sous <code>/lassociation/…</code> ;</li><li><code>/sorties/liste-des-sorties-de-la-saison/</code> : à corriger ou à retirer ;</li><li>anciens liens <code>/forums/topic/…</code> (environ 84 articles) : à corriger ou à retirer.</li></ul></li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li><strong>Contenu</strong> :<ul><li>une image chargée depuis hellowip.fr : la remplacer par une image de la Médiathèque ;</li><li>un article daté de l'an « 0202 » (magnésie) : corriger sa date de publication ;</li><li>pied de page : pas de lien « Mentions légales », à ajouter quand la page existera.</li></ul></li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list -->

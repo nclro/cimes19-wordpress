@@ -1,0 +1,18 @@
+#!/bin/sh
+# Refuse un commit dont l'auteur ou le committer n'a pas l'adresse noreply de GitHub : le dépôt est public, et
+# l'adresse de chaque commit y est publiée.
+
+. "$(dirname "$0")/commun.sh"
+echec=0
+
+# Les identités que le commit enregistrera, que « --author », « --amend » et les variables GIT_* changent, à la
+# différence de la configuration.
+for identite in GIT_AUTHOR_IDENT GIT_COMMITTER_IDENT; do
+  adresse=$(git var "$identite" | sed -n 's/.*<\(.*\)>.*/\1/p')
+  if ! adresse_noreply "$adresse"; then
+    echo "$HOOK : $identite n'est pas une adresse noreply de GitHub : $adresse" >&2
+    echec=1
+  fi
+done
+
+exit $echec

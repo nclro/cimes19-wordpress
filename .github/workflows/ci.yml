@@ -1,0 +1,79 @@
+name: CI
+
+on: push
+
+permissions:
+  contents: read
+
+# Un nouvel envoi sur une branche arrête les contrôles du précédent.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Les contrôles de outils/verifier.sh, puis le zip de l'extension, téléchargeable depuis la page de chaque
+  # exécution. Sur ubuntu-latest : ubuntu-slim n'a ni PHP ni Docker.
+  verifier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: sh outils/verifier.sh
+      - run: git archive --format=zip --prefix=cimes-19-extension/ -o cimes-19-extension.zip HEAD:cimes-19-extension
+      - uses: actions/upload-artifact@v7
+        with:
+          path: cimes-19-extension.zip
+          archive: false
+
+  # Les règles de WordPress pour les extensions (Plugin Check), dans un WordPress d'essai monté par Docker.
+  plugin-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: wordpress/plugin-check-action@v1
+        with:
+          build-dir: cimes-19-extension
+          # L'extension n'est pas sur WordPress.org : ses mises à jour viennent de GitHub (« Update URI » et
+          # inc/mises-a-jour.php), ce que Plugin Check refuse aux extensions de WordPress.org ; « Tested up to »
+          # suit la version du site, pas la dernière ; et son readme.txt est en français, comme toute la doc.
+          ignore-codes: |
+            plugin_updater_detected
+            outdated_tested_upto_header
+            readme_short_description_non_official_language
+            readme_description_non_official_language
+
+  # Une étiquette vX.Y.Z sur la branche par défaut : une release avec cimes-19-extension.zip, les changements de X.Y.Z
+  # notés dans readme.txt, et les versions de WordPress et de PHP qu'il faut, que les sites lisent pour proposer la
+  # mise à jour ou non (inc/mises-a-jour.php). Rien n'y demande PHP ni Docker : ubuntu-slim suffit.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [verifier, plugin-check]
+    runs-on: ubuntu-slim
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          ETIQUETTE: ${{ github.ref_name }}
+          BRANCHE: ${{ github.event.repository.default_branch }}
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" "origin/$BRANCHE"; then
+            echo "::error::L'étiquette $ETIQUETTE n'est pas sur $BRANCHE : envoyer la branche d'abord."
+            exit 1
+          fi
+          version=$(sh outils/version.sh)
+          if [ "v$version" != "$ETIQUETTE" ]; then
+            echo "::error::L'étiquette $ETIQUETTE n'est pas la version écrite dans les fichiers, $version."
+            exit 1
+          fi
+          awk -v titre="= $version =" '/^== / { journal = $0 == "== Changelog ==" }
+            journal && $0 == titre { dedans = 1; next } /^=/ { dedans = 0 } dedans' cimes-19-extension/readme.txt > notes.md
+          if ! grep -q . notes.md; then
+            echo "::error::Rien pour $version sous == Changelog == dans cimes-19-extension/readme.txt."
+            exit 1
+          fi
+          { echo; grep -E '^Requires (at least|PHP): ' cimes-19-extension/readme.txt; } >> notes.md
+          git archive --format=zip --prefix=cimes-19-extension/ -o cimes-19-extension.zip HEAD:cimes-19-extension
+          gh release create "$ETIQUETTE" cimes-19-extension.zip --title "$version" --notes-file notes.md

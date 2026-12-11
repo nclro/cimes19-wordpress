@@ -1,0 +1,11 @@
+#!/bin/sh
+# Refuse un message de commit qui n'a pas la forme de CLAUDE.md, section « Git » (verifier_message de commun.sh).
+
+. "$(dirname "$0")/commun.sh"
+
+# Le message tel que git l'enregistrera : coupé à la ligne des ciseaux de « git commit -v », puis nettoyé par git.
+# Git n'enlève les lignes de commentaire que s'il a ouvert un éditeur ; il dit aux hooks qu'il ne l'a pas fait
+# (git commit -m) par GIT_EDITOR=:.
+commentaires=
+[ "$GIT_EDITOR" = : ] || commentaires=--strip-comments
+verifier_message "$(sed '/^# -* >8 -*$/,$d' "$1" | git stripspace $commentaires)"
