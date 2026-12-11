@@ -4,14 +4,17 @@
 
 Fait le 11/12/2026 : le dépôt `nclro/cimes19-wordpress` a été supprimé (ses anciens commits contenaient des
 documents confidentiels) et recréé public, sans pull requests ni wiki, avec `migration` (un seul commit, `[init]`)
-pour branche par défaut ; la CI passe, et la release `v1.0.0` de l'extension est publiée. Reste :
+pour branche par défaut (renommée `main` le 11/12/2026) ; la CI passe, et la release `v1.0.0` de l'extension est publiée. Reste :
 
 - installer la 1.0.0 sur le site (à la main, une seule fois : le zip de la release
   https://github.com/nclro/cimes19-wordpress/releases/tag/v1.0.0 ; les versions suivantes y seront proposées dans
   Extensions), y cliquer « Activer les mises à jour auto » en face de l'extension si on le veut, puis y coller
   `docs/readme-site.html` : voir « Séparer le thème et l'extension », ci-dessous ;
-- plus tard, renommer `migration` en `main` sur GitHub (Settings > Branches, qui redirige l'ancien nom), puis sur
-  chaque poste : `git branch -m migration main`, `git fetch --prune`, `git branch -u origin/main` ;
+- `migration` renommée `main` le 11/12/2026, sur GitHub (les liens web vers l'ancien nom y sont redirigés, pas les
+  commandes git) et sur le poste Linux ; reste le poste Windows : si l'ancien `main` y est encore, le renommer
+  `ancien-main`, puis `git branch -m migration main`, `git fetch --prune`, `git branch -u origin/main`,
+  `git remote set-head origin -a`. D'ici là, ne rien envoyer sur `migration` depuis ce poste : la branche serait
+  recréée sur GitHub ;
 - poste Linux, fait le 11/12/2026 : anciennes branches renommées `ancien-main` et `ancien-migration`, `migration`
   prise de GitHub, hooks activés en chemin complet (`CLAUDE.md`, « Hooks git »), dépôt du thème cloné à côté. Ne
   jamais envoyer les anciennes branches (`ancien-main`, `ancien-migration` et `annonces-forum`, ancien historique) :
