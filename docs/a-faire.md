@@ -3,7 +3,7 @@
 ## Publier sur GitHub et finir la migration
 
 Fait le 11/12/2026 : le dépôt `nclro/cimes19-wordpress` a été supprimé (ses anciens commits contenaient des
-documents confidentiels) et recréé public, sans pull requests ni wiki, avec `migration` (un seul commit, `[init]`)
+documents confidentiels) et recréé public, sans pull requests ni wiki, avec `migration` (un seul commit, `chore(init)`)
 pour branche par défaut (renommée `main` le 11/12/2026) ; la CI passe, et la release `v1.0.0` de l'extension est publiée. Reste :
 
 - installer la 1.0.0 sur le site (à la main, une seule fois : le zip de la release

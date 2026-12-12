@@ -1,10 +1,11 @@
 #!/bin/sh
 # Refuse un envoi qui publierait ce qui ne doit pas l'être. C'est la dernière barrière : un commit entre dans
 # l'historique sans passer par les autres hooks par cherry-pick, rebase, fusion ou --no-verify. Pour chaque
-# branche ou étiquette envoyée, il vérifie que son historique part d'un commit [init] ; pour chaque commit que le
-# dépôt distant n'a pas encore, les adresses et le message.
-# L'historique publié part d'un seul commit, dont le titre commence par [init]. L'ancien historique (branches du poste
-# Linux) contient des documents confidentiels, et aucun de ses premiers commits n'a un tel titre.
+# branche ou étiquette envoyée, il vérifie que son historique part d'un commit chore(init) ; pour chaque commit que
+# le dépôt distant n'a pas encore, les adresses et le message.
+# L'historique publié part d'un seul commit, dont le titre commence par « chore(init): » (« [init] » jusqu'au
+# 12/12/2026). L'ancien historique (branches du poste Linux) contient des documents confidentiels, et aucun de ses
+# premiers commits n'a un tel titre.
 
 . "$(dirname "$0")/commun.sh"
 distant=$1
@@ -13,9 +14,9 @@ echec=0
 while read -r ref_locale sha_local ref_distante sha_distant; do
   # Une suppression n'envoie aucun commit.
   [ "$ref_locale" = "(delete)" ] && continue
-  autres_racines=$(git log --max-parents=0 --format='%h %s' "$sha_local" | grep -v '^[0-9a-f]* \[init\]')
+  autres_racines=$(git log --max-parents=0 --format='%h %s' "$sha_local" | grep -v '^[0-9a-f]* chore(init): ')
   if [ -n "$autres_racines" ]; then
-    echo "$HOOK : $ref_locale part d'un commit sans [init] ($autres_racines) : ancien historique ?" >&2
+    echo "$HOOK : $ref_locale part d'un commit sans chore(init) ($autres_racines) : ancien historique ?" >&2
     echec=1
     continue
   fi

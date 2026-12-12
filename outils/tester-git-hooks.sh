@@ -20,16 +20,21 @@ attendu() {
   [ "$obtenu" = "$prevu" ] || { echo "ÉCHEC : $description ($obtenu au lieu de $prevu)"; echec=1; }
 }
 
-attendu passe "message de la bonne forme" git commit -q --allow-empty -m "[init] Dépôt : premier commit"
-attendu refus "message sans nature" git commit -q --allow-empty -m "Essai"
-attendu refus "nature inconnue" git commit -q --allow-empty -m "[thème] Essai : texte"
-attendu refus "ligne Co-Authored-By" git commit -q --allow-empty -m "[doc] Essai : texte" -m "Co-Authored-By: X <x@exemple.fr>"
-attendu refus "auteur sans adresse noreply" git commit -q --allow-empty --author "X <x@exemple.fr>" -m "[doc] Essai : texte"
-attendu passe "deux natures, espace insécable" git commit -q --allow-empty -m "[extension+doc] Essai$(printf '\302\240'): texte"
+attendu passe "message de la bonne forme" git commit -q --allow-empty -m "chore(init): réunir le dépôt"
+attendu refus "message sans type" git commit -q --allow-empty -m "Essai"
+attendu refus "type inconnu" git commit -q --allow-empty -m "ajout: essai"
+attendu refus "ancienne forme, avec une nature" git commit -q --allow-empty -m "[doc] Essai : texte"
+attendu refus "espace avant les deux-points" git commit -q --allow-empty -m "docs : essai"
+attendu refus "partie avec une espace" git commit -q --allow-empty -m "docs(deux mots): essai"
+attendu refus "première ligne de 73 caractères" git commit -q --allow-empty -m "docs: $(printf '%065d' 0)éx"
+attendu refus "ligne Co-Authored-By" git commit -q --allow-empty -m "docs: essai" -m "Co-Authored-By: X <x@exemple.fr>"
+attendu refus "auteur sans adresse noreply" git commit -q --allow-empty --author "X <x@exemple.fr>" -m "docs: essai"
+attendu passe "partie accentuée, et ! pour une rupture" git commit -q --allow-empty -m "feat(à-faire)!: essai"
+attendu passe "première ligne de 72 caractères, accents comptés une fois" git commit -q --allow-empty -m "docs: $(printf '%065d' 0)é"
 attendu passe "envoi" git push -q ../distant.git HEAD:refs/heads/main
 git commit -q --allow-empty --no-verify -m "mauvais message"
 attendu refus "envoi d'un commit fait avec --no-verify" git push -q ../distant.git HEAD:refs/heads/main
-git switch -q --orphan ancien && git commit -q --allow-empty --no-verify -m "[doc] Ancien : historique"
+git switch -q --orphan ancien && git commit -q --allow-empty --no-verify -m "docs: ancien historique"
 attendu refus "envoi d'un autre historique" git push -q ../distant.git HEAD:refs/heads/ancien
 
 [ $echec = 0 ] && echo "hooks : tout est bon"

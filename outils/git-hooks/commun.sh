@@ -4,25 +4,31 @@
 
 HOOK=${0##*/}
 
-NATURE='(extension|outils|doc|site|init)'
-# Avant les deux-points, une espace simple ou insécable (U+00A0, U+202F), comme les tape un clavier français.
-ESPACE="( |$(printf '\302\240')|$(printf '\342\200\257'))"
+TYPE='(feat|fix|refactor|docs|test|ci|chore)'
+LONGUEUR_MAX=72
 
 adresse_noreply() {
   case "$1" in *@users.noreply.github.com) return 0 ;; *) return 1 ;; esac
 }
 
-# Vérifie un message de commit, donné en texte : la première ligne est « [nature] Partie : ce qui change », et
-# aucune ligne ne nomme l'outil qui a aidé à écrire le code.
+# Vérifie un message de commit, donné en texte : la première ligne est « type(partie): description » (Conventional
+# Commits), en 72 caractères au plus, et aucune ligne ne nomme l'outil qui a aidé à écrire le code.
 verifier_message() {
   premiere=$(printf '%s\n' "$1" | sed -n '/./{p;q;}')
   case "$premiere" in
     # Messages que git écrit lui-même.
     'Merge '* | 'Revert '* | 'fixup! '* | 'squash! '* | 'amend! '*) ;;
     *)
-      if ! printf '%s\n' "$premiere" | grep -q -E "^\[$NATURE(\+$NATURE)*\] [^ ].*$ESPACE: [^ ]"; then
-        echo "$HOOK : la première ligne doit être « [nature] Partie : ce qui change »," >&2
-        echo "  natures : $NATURE, reliées par +. Elle est :" >&2
+      if ! printf '%s\n' "$premiere" | grep -q -E "^$TYPE(\([^()[:space:]]+\))?!?: [^ ]"; then
+        echo "$HOOK : la première ligne doit être « type(partie): description »," >&2
+        echo "  types : $TYPE, partie facultative. Elle est :" >&2
+        echo "  $premiere" >&2
+        return 1
+      fi
+      # Des caractères, pas des octets : les octets de suite de l'UTF-8 ne comptent pas.
+      longueur=$(($(printf '%s' "$premiere" | LC_ALL=C tr -d '\200-\277' | wc -c)))
+      if [ "$longueur" -gt "$LONGUEUR_MAX" ]; then
+        echo "$HOOK : la première ligne a $longueur caractères, plus de $LONGUEUR_MAX :" >&2
         echo "  $premiere" >&2
         return 1
       fi
