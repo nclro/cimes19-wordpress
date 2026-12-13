@@ -3,7 +3,7 @@ Contributors: nclro
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -78,6 +78,12 @@ Première installation, avec le thème d'avant l'extension : installer et active
 que ses mises à jour tant que ce thème est là), puis la nouvelle version du thème. Le site n'est ainsi jamais sans ces fonctions.
 
 == Changelog ==
+
+= 1.1.0 =
+* Le cache et les CSS/JS minifiés de WP Fastest Cache sont vidés après l'installation ou la mise à jour de n'importe
+  quel thème (le thème Cimes 19 ne le fait plus lui-même), et aussi après un téléversement de l'extension.
+* Ils le sont aussi quand l'extension Quickdrawn le demande (action quickdrawn_updated) : envoi ou suppression d'un
+  mur, mise à jour de Quickdrawn.
 
 = 1.0.0 =
 * Première version : les fonctions du site sorties du thème Cimes 19 1.5.10, sans changement (correctifs de l'agenda
