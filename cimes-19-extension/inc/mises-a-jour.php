@@ -89,13 +89,17 @@ add_filter(
 	3
 );
 
-// Après la mise à jour de l'extension (automatique ou d'un clic), WP Fastest Cache vide ses pages et ses CSS/JS minifiés
-// (true), comme son bouton « Vider le cache et les CSS/JS minifiés » : calendrier.js a pu changer.
+// Après l'installation ou la mise à jour d'un thème, quel qu'il soit (Cimes 19 dépend aussi de Twenty Twenty-Five, son
+// parent), ou de cette extension, automatique, d'un clic ou par téléversement d'un zip, WP Fastest Cache vide ses pages et ses CSS/JS
+// minifiés (true), comme son bouton « Vider le cache et les CSS/JS minifiés » : leurs styles et scripts ont pu changer.
+// Quickdrawn, elle, prévient par son action quickdrawn_updated (inc/cache.php).
 add_action(
 	'upgrader_process_complete',
 	function ( $installateur, $details ) {
-		$extensions = (array) ( $details['plugins'] ?? $details['plugin'] ?? array() );
-		if ( 'plugin' === ( $details['type'] ?? '' ) && in_array( plugin_basename( CIMES_19_EXTENSION ), $extensions, true ) ) {
+		$type       = $details['type'] ?? '';
+		// La liste de WordPress pour une mise à jour ; pour un zip téléversé, l'extension qu'il a installée (false si échec).
+		$extensions = 'plugin' === $type ? (array) ( $details['plugins'] ?? $details['plugin'] ?? $installateur->plugin_info() ) : array();
+		if ( 'theme' === $type || in_array( plugin_basename( CIMES_19_EXTENSION ), $extensions, true ) ) {
 			do_action( 'wpfc_clear_all_cache', true );
 		}
 	},

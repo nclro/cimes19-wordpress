@@ -44,7 +44,7 @@
 <!-- /wp:list-item -->
 
 <!-- wp:list-item -->
-<li>Après toute modification du thème, de l'extension, d'un style ou d'une page : <strong>vider le cache</strong> (WP Fastest Cache, voir §8 ; après une nouvelle version du thème ou de l'extension, « Vider le cache et les CSS/JS minifiés »). Sinon, les visiteurs voient l'ancienne version.</li>
+<li>Après toute modification du thème, de l'extension, d'un style ou d'une page : <strong>vider le cache</strong> (WP Fastest Cache, voir §8). Sinon, les visiteurs voient l'ancienne version.</li>
 <!-- /wp:list-item -->
 
 <!-- wp:list-item -->
@@ -96,11 +96,11 @@
 <!-- /wp:list-item -->
 
 <!-- wp:list-item -->
-<li><strong>Dans les fichiers du thème</strong> : modifier le dossier <code>cimes-19</code>, augmenter le numéro de <code>Version</code> en tête de <code>style.css</code> <strong>et</strong> de <code>readme.txt</code>, refaire le .zip, puis <strong>Apparence &gt; Thèmes &gt; Ajouter un thème &gt; Téléverser</strong> &gt; « <strong>Remplacer l'actuel par la version téléversée</strong> », puis, dans WP Fastest Cache, « Vider le cache et les CSS/JS minifiés ». Si possible, tester d'abord sur une copie du site.</li>
+<li><strong>Dans les fichiers du thème</strong> : modifier le dossier <code>cimes-19</code>, augmenter le numéro de <code>Version</code> en tête de <code>style.css</code> <strong>et</strong> de <code>readme.txt</code>, refaire le .zip, puis <strong>Apparence &gt; Thèmes &gt; Ajouter un thème &gt; Téléverser</strong> &gt; « <strong>Remplacer l'actuel par la version téléversée</strong> » (le cache est vidé tout seul). Si possible, tester d'abord sur une copie du site.</li>
 <!-- /wp:list-item -->
 
 <!-- wp:list-item -->
-<li><strong>Dans les fichiers de l'extension</strong> : le dossier <code>cimes-19-extension</code>, dans le dépôt GitHub <code>nclro/cimes19-wordpress</code>, qui publie chaque version (page « Releases » du dépôt ; procédure dans son <code>CLAUDE.md</code>). Une nouvelle version est proposée dans <strong>Extensions</strong>, comme les autres mises à jour, et s'installe toute seule si « Activer les mises à jour auto » a été cliqué en face de l'extension ; le cache et les CSS/JS minifiés sont alors vidés tout seuls. À la main : télécharger le .zip de la release, puis <strong>Extensions &gt; Ajouter une extension &gt; Téléverser une extension</strong> &gt; « <strong>Remplacer l'actuelle par la version téléversée</strong> », puis vider le cache de la même façon.</li>
+<li><strong>Dans les fichiers de l'extension</strong> : le dossier <code>cimes-19-extension</code>, dans le dépôt GitHub <code>nclro/cimes19-wordpress</code>, qui publie chaque version (page « Releases » du dépôt ; procédure dans son <code>CLAUDE.md</code>). Une nouvelle version est proposée dans <strong>Extensions</strong>, comme les autres mises à jour, et s'installe toute seule si « Activer les mises à jour auto » a été cliqué en face de l'extension ; le cache et les CSS/JS minifiés sont alors vidés tout seuls. À la main : télécharger le .zip de la release, puis <strong>Extensions &gt; Ajouter une extension &gt; Téléverser une extension</strong> &gt; « <strong>Remplacer l'actuelle par la version téléversée</strong> » : le cache est vidé de même.</li>
 <!-- /wp:list-item --></ul>
 <!-- /wp:list -->
 
@@ -348,7 +348,7 @@
 <!-- /wp:list-item -->
 
 <!-- wp:list-item -->
-<li>Après chaque modification, cliquer sur <strong>Vider le cache</strong> (barre d'administration ou réglages de l'extension). Exception : l'enregistrement d'un menu (Navigation) ou d'une composition (« Bandeau »…) le vide tout seul (extension Cimes 19). Après une nouvelle version du thème, cliquer plutôt sur <strong>Vider le cache et les CSS/JS minifiés</strong> : le style du thème est gardé dans un fichier « minifié » qui, sinon, n'est pas renouvelé.</li>
+<li>Après chaque modification, cliquer sur <strong>Vider le cache</strong> (barre d'administration ou réglages de l'extension). Exception : l'enregistrement d'un menu (Navigation) ou d'une composition (« Bandeau »…) le vide tout seul (extension Cimes 19). Après une nouvelle version du thème, de l'extension Cimes 19 ou de Quickdrawn, même téléversée, l'extension Cimes 19 vide tout seul le cache <strong>et les CSS/JS minifiés</strong> (leur style est gardé dans un fichier « minifié » qui, sinon, n'est pas renouvelé) ; sans elle, cliquer sur <strong>Vider le cache et les CSS/JS minifiés</strong>.</li>
 <!-- /wp:list-item -->
 
 <!-- wp:list-item -->
@@ -366,7 +366,7 @@
 
 <!-- wp:list -->
 <ul class="wp-block-list"><!-- wp:list-item -->
-<li><strong>Twenty Twenty-Five</strong> se met à jour normalement : les réglages de « Cimes 19 » passent toujours devant. Après une mise à jour, jeter un œil à l'accueil, à Actus &amp; sorties et à l'agenda, puis vider le cache.</li>
+<li><strong>Twenty Twenty-Five</strong> se met à jour normalement : les réglages de « Cimes 19 » passent toujours devant. Après une mise à jour, jeter un œil à l'accueil, à Actus &amp; sorties et à l'agenda.</li>
 <!-- /wp:list-item -->
 
 <!-- wp:list-item -->

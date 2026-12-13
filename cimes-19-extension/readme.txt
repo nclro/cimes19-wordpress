@@ -39,10 +39,11 @@ calendrier) est dans le style.css du thème Cimes 19 : l'extension ne fait que l
   en tête du script, avec ses réglages : LIEUX (lieux et clé de couleur de chacun), EN_GRAS (« Voisins »), ATTENTE
   (délai de Google). Couleur de chaque mur : style.css du thème, section 9.
 * Cache : inc/cache.php. Le cache de WP Fastest Cache est vidé tout seul à l'enregistrement d'un menu (menu
-  principal, pastilles) ou d'une composition (« Bandeau »…).
+  principal, pastilles) ou d'une composition (« Bandeau »…), et, CSS/JS minifiés compris, quand Quickdrawn le
+  demande (envoi ou suppression d'un mur, mise à jour de Quickdrawn).
 * Mises à jour : inc/mises-a-jour.php. Chaque release du dépôt GitHub (« Update URI » de l'en-tête) est proposée
   dans Extensions, comme une mise à jour de WordPress.org ; le cache et les CSS/JS minifiés de WP Fastest Cache
-  sont vidés après la mise à jour.
+  sont vidés après l'installation ou la mise à jour d'un thème ou de l'extension, même par téléversement.
 
 == Avec le thème ==
 
@@ -72,8 +73,7 @@ Extensions : « Mettre à jour maintenant », ou rien à faire si « Activer les
 l'extension. Le cache et les CSS/JS minifiés de WP Fastest Cache sont vidés après la mise à jour.
 À la main : télécharger cimes-19-extension.zip depuis la release de la version, puis Extensions > Ajouter une
 extension > Téléverser une extension > choisir ce fichier (qui contient le dossier cimes-19-extension) > « Remplacer
-l'actuelle par la version téléversée », puis l'activer si besoin. Puis, dans WP Fastest Cache : « Vider le cache et
-les CSS/JS minifiés ».
+l'actuelle par la version téléversée », puis l'activer si besoin. Le cache est vidé de la même façon.
 Première installation, avec le thème d'avant l'extension : installer et activer d'abord l'extension (elle ne fait
 que ses mises à jour tant que ce thème est là), puis la nouvelle version du thème. Le site n'est ainsi jamais sans ces fonctions.
 

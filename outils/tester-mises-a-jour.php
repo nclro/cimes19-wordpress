@@ -1,16 +1,40 @@
 <?php
 /**
  * Test de cimes_19_extension_mise_a_jour() (cimes-19-extension/inc/mises-a-jour.php), sans WordPress : la mise à jour qu'offre
- * une release de GitHub. Les releases sont écrites comme l'API de GitHub les donne, réduites à ce qui est lu :
+ * une release de GitHub ; puis du cache vidé après l'installation d'un thème ou de l'extension. Les releases sont
+ * écrites comme l'API de GitHub les donne, réduites à ce qui est lu :
  * https://docs.github.com/rest/releases/releases#get-the-latest-release
  * Usage : php outils/tester-mises-a-jour.php (outils/verifier.sh le lance sous PHP 7.4 et la dernière version).
  */
 
 define( 'ABSPATH', __DIR__ );
 
-// Ce que mises-a-jour.php demande à WordPress, ici pour ne rien faire : ses hooks s'essaient dans un WordPress.
+// Ce que mises-a-jour.php demande à WordPress et au fichier principal de l'extension : ses filtres ne font rien ici ;
+// ses actions sont gardées pour être essayées, et do_action note ce qui est demandé à WP Fastest Cache.
+const CIMES_19_EXTENSION = __DIR__ . '/../cimes-19-extension/cimes-19-extension.php';
+function plugin_basename( $fichier ) {
+	return basename( dirname( $fichier ) ) . '/' . basename( $fichier );
+}
 function add_filter() {}
-function add_action() {}
+function add_action( $nom, $fonction ) {
+	$GLOBALS['actions'][ $nom ] = $fonction;
+}
+function do_action( ...$arguments ) {
+	$GLOBALS['demandes'][] = $arguments;
+}
+
+// Un Plugin_Upgrader de WordPress, réduit à plugin_info() : l'extension que le zip a installée, ou false si échec.
+function installateur_d_extension( $installee ) {
+	return new class( $installee ) {
+		private $installee;
+		public function __construct( $installee ) {
+			$this->installee = $installee;
+		}
+		public function plugin_info() {
+			return $this->installee;
+		}
+	};
+}
 
 require __DIR__ . '/../cimes-19-extension/inc/mises-a-jour.php';
 
@@ -51,5 +75,30 @@ foreach ( $cas as $nom => list( $release_donnee, $attendu ) ) {
 		echo "ÉCHEC : $nom : " . json_encode( $obtenu ) . "\n";
 	}
 }
-echo 'mises à jour : ' . ( count( $cas ) - $echecs ) . " cas bons, $echecs en échec\n";
+
+// Le cache après une installation : ce que WordPress passe à upgrader_process_complete. Un Theme_Upgrader n'a pas de
+// plugin_info() : un stdClass, qui arrête le test si le hook l'appelle.
+$elle      = 'cimes-19-extension/cimes-19-extension.php';
+$vide      = array( array( 'wpfc_clear_all_cache', true ) );
+$cas_cache = array(
+	"mises à jour auto de l'extension et d'Akismet" => array( array( 'type' => 'plugin', 'plugins' => array( 'akismet/akismet.php', $elle ) ), installateur_d_extension( false ), $vide ),
+	"mise à jour de l'extension d'un clic" => array( array( 'type' => 'plugin', 'plugin' => $elle ), installateur_d_extension( $elle ), $vide ),
+	"téléversement de l'extension" => array( array( 'type' => 'plugin', 'action' => 'install' ), installateur_d_extension( $elle ), $vide ),
+	"téléversement d'une extension échoué" => array( array( 'type' => 'plugin', 'action' => 'install' ), installateur_d_extension( false ), array() ),
+	'mise à jour du thème' => array( array( 'type' => 'theme', 'themes' => array( 'cimes-19' ) ), new stdClass(), $vide ),
+	'téléversement du thème' => array( array( 'type' => 'theme', 'action' => 'install' ), new stdClass(), $vide ),
+	'mise à jour de Twenty Twenty-Five (le parent)' => array( array( 'type' => 'theme', 'theme' => 'twentytwentyfive' ), new stdClass(), $vide ),
+	"mise à jour d'Event Post" => array( array( 'type' => 'plugin', 'plugin' => 'event-post/eventpost.php' ), installateur_d_extension( 'event-post/eventpost.php' ), array() ),
+	'mise à jour de Quickdrawn (qui prévient elle-même)' => array( array( 'type' => 'plugin', 'plugins' => array( 'quickdrawn/quickdrawn.php' ) ), installateur_d_extension( false ), array() ),
+	'mise à jour des traductions' => array( array( 'type' => 'translation', 'translations' => array() ), new stdClass(), array() ),
+);
+foreach ( $cas_cache as $nom => list( $details, $installateur, $attendu ) ) {
+	$GLOBALS['demandes'] = array();
+	$GLOBALS['actions']['upgrader_process_complete']( $installateur, $details );
+	if ( $attendu !== $GLOBALS['demandes'] ) {
+		++$echecs;
+		echo "ÉCHEC : $nom : " . json_encode( $GLOBALS['demandes'] ) . "\n";
+	}
+}
+echo 'mises à jour et cache : ' . ( count( $cas ) + count( $cas_cache ) - $echecs ) . " cas bons, $echecs en échec\n";
 exit( $echecs ? 1 : 0 );

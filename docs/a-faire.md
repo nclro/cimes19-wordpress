@@ -1,5 +1,16 @@
 # À faire
 
+## Cache vidé par l'extension
+
+Depuis la branche `vider-cache-mises-a-jour` (13/12/2026), c'est l'extension qui vide le cache de WP Fastest Cache
+après l'installation d'un thème et quand Quickdrawn le demande (`quickdrawn_updated`). Sur le site, installer cette
+version de l'extension **avant** celle du thème qui ne vide plus le cache (branche `cache-par-l-extension` de
+`../cimes19-wordpress-theme/`) et celle de Quickdrawn qui ne le vide plus (branche `cache-par-le-site` de
+`../wp-quickdrawn/`) : sinon, plus rien ne le vide après une mise à jour du thème ou l'envoi d'un mur. Si cette
+version est installée en téléversant son zip par-dessus la 1.0.0, le cache n'est pas vidé cette fois-là (pendant
+l'installation, c'est le code de la 1.0.0 qui tourne) : le vider à la main, une fois (WP Fastest Cache : « Vider le
+cache et les CSS/JS minifiés ») ; une mise à jour automatique ou d'un clic le vide.
+
 ## Publier sur GitHub et finir la migration
 
 Fait le 11/12/2026 : le dépôt `nclro/cimes19-wordpress` a été supprimé (ses anciens commits contenaient des
