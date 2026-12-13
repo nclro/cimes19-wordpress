@@ -17,8 +17,8 @@ Fait le 11/12/2026 : le dépôt `nclro/cimes19-wordpress` a été supprimé (ses
 documents confidentiels) et recréé public, sans pull requests ni wiki, avec `migration` (un seul commit, `chore(init)`)
 pour branche par défaut (renommée `main` le 11/12/2026) ; la CI passe, et la release `v1.0.0` de l'extension est publiée. Reste :
 
-- installer l'extension sur le site (à la main, une seule fois : le zip de la dernière release, la 1.2.0 depuis le
-  13/12/2026, https://github.com/nclro/cimes19-wordpress/releases/tag/v1.2.0 ; vérifier avant la connexion de WP
+- installer l'extension sur le site (à la main, une seule fois : le zip de la dernière release,
+  https://github.com/nclro/cimes19-wordpress/releases/latest ; vérifier avant la connexion de WP
   Discourse, voir « Annonces du forum » ; les versions suivantes y seront proposées dans Extensions), y cliquer « Activer les mises à jour auto » en face de l'extension si on le veut, puis y coller
   `docs/readme-site.html` : voir « Séparer le thème et l'extension », ci-dessous ;
 - `migration` renommée `main` le 11/12/2026, sur GitHub (les liens web vers l'ancien nom y sont redirigés, pas les
