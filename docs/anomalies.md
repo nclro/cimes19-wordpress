@@ -66,9 +66,3 @@ nom, ceux du site).
 14. **`CLAUDE.md`, section « Conventions » :** remettre « Deux exigences pour tout ce qu'on fait : lisible sur
     téléphone et réutilisable (données séparées du code, outils gardés dans le dépôt) », retirée par erreur le
     08/12/2026.
-
-## À décider
-
-15. **Deuxième dossier de travail (branche `annonces-forum`) sans `CLAUDE.local.md` :** y mettre un lien vers
-    celui-ci, mais seulement quand le commit d'`annonces-forum` aura été rejoué sur le nouveau `main`, qui ajoute
-    `CLAUDE.local.md` au `.gitignore`. Avant, le lien risquerait d'être commité.

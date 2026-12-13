@@ -26,15 +26,13 @@ pour branche par défaut (renommée `main` le 11/12/2026) ; la CI passe, et la r
   `ancien-main`, puis `git branch -m migration main`, `git fetch --prune`, `git branch -u origin/main`,
   `git remote set-head origin -a`. D'ici là, ne rien envoyer sur `migration` depuis ce poste : la branche serait
   recréée sur GitHub ;
-- poste Linux, fait le 11/12/2026 : anciennes branches renommées `ancien-main` et `ancien-migration`, `migration`
-  prise de GitHub, hooks activés en chemin complet (`CLAUDE.md`, « Hooks git »), dépôt du thème cloné à côté. Ne
-  jamais envoyer les anciennes branches (`ancien-main`, `ancien-migration` et `annonces-forum`, ancien historique) :
-  le hook `pre-push` les refuse, y compris depuis le worktree `../cimes19-wordpress-annonces`. Rejouer le commit
-  d'`annonces-forum` (`906ee20`) : il touche `cimes-19/` (`functions.php`, `inc/annonces-forum.php`), qui n'est plus
-  ici (voir « Séparer le thème et l'extension »), et `developpements-futurs/annonces/comparer-annonces.php` ; le
-  worktree n'a rien d'autre à reprendre (seulement des fichiers `.idea/`). Puis sauvegarder les anciennes branches
-  (`git bundle create ../cimes19-wordpress-anciennes-branches.bundle ancien-main ancien-migration annonces-forum`)
-  et les supprimer, avec le worktree : il ne reste alors plus rien de confidentiel à envoyer par erreur.
+- poste Linux, fait le 11/12/2026 : `migration` prise de GitHub, hooks activés en chemin complet (`CLAUDE.md`,
+  « Hooks git »), dépôt du thème cloné à côté. Le 12/12/2026, les anciennes branches (`ancien-main`,
+  `ancien-migration` et `annonces-forum`, ancien historique) ont été sauvegardées dans
+  `../cimes19-wordpress-anciennes-branches.bundle`, puis supprimées : il ne reste plus rien de confidentiel à
+  envoyer par erreur. Le commit d'`annonces-forum` (`906ee20`, « commit tmp ») avait été rejoué sur la branche
+  `annonces` (voir « Annonces du forum », ci-dessous), sur laquelle est passé le worktree
+  `../cimes19-wordpress-annonces` : le supprimer une fois `annonces` fusionnée.
 
 ## Séparer le thème et l'extension
 
@@ -46,8 +44,24 @@ Fait le 11/12/2026 sur la branche `extension`, fusionnée dans `migration` : le 
 - tester dans la copie locale : installer l'extension puis le thème, vérifier agenda, pastilles, calendrier, sorties
   terminées (`docker compose run --rm wpcli cron event run cimes_19_sorties_terminees`) et les avertissements de
   l'administration (extension seule avec l'ancien thème, thème seul sans l'extension) ;
-- finir d'abord la migration (ci-dessus) : le commit d'`annonces-forum` touche `cimes-19/` ; il se rejoue dans le
-  dépôt du thème (son `docs/a-faire.md`), sauf ce qui, comme les autres fonctions, irait plutôt dans l'extension ;
 - installer sur le site : l'extension d'abord (elle ne fait que ses mises à jour avec l'ancien thème), puis le
   thème ; vider le cache (WP Fastest Cache : « Vider le cache et les CSS/JS minifiés ») ; coller
   `docs/readme-site.html`.
+
+## Annonces du forum
+
+Import des annonces du forum FSGT en brouillons (`cimes-19-extension/inc/annonces-forum.php`), rejoué le
+11/12/2026 sur la branche `annonces` depuis le commit `906ee20` (« commit tmp ») de l'ancienne branche
+`annonces-forum`, où il était dans le thème : passé dans l'extension (chargé par `cimes-19-extension.php`, tâche
+retirée à la désactivation de l'extension et non plus au changement de thème) ; l'outil `comparer-annonces.php`
+dans `outils/`. Vérifié (`sh outils/verifier.sh`) et essayé dans la copie locale le 13/12/2026 : connexion de
+WP Discourse (Discourse > Connection), passages d'import sur les annonces du forum (forum ajouté à
+`WP_ACCESSIBLE_HOSTS` le temps de l'essai), 5 brouillons créés, puis refaits à l'identique après la relecture du
+code. Reste :
+
+- relire les brouillons dans l'éditeur (ordinateur et téléphone) et l'aspect des avertissements de
+  l'administration ;
+- envoyer la branche (la CI lance Plugin Check), fusionner dans la branche par défaut, publier une version de
+  l'extension (1.2.0 : une nouvelle fonction) ; mettre à jour `docs/readme-site.html` (section « Forum FSGT ») ;
+- sur le site : vérifier la clé d'API et le nom d'utilisateur de WP Discourse (droit de lire les listes de sujets
+  et les sujets) après la mise à jour.

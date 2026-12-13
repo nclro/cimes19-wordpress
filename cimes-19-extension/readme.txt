@@ -12,8 +12,9 @@ Ce que fait le site du club Cimes 19 (cimes19.fr), à côté du thème Cimes 19 
 == Description ==
 
 Extension du site du club Cimes 19 (cimes19.fr), faite pour lui seul : correctifs de l'agenda Event Post, pastilles
-de filtre d'Actus & sorties, sorties terminées, Calendrier de la grimpe. Le thème Cimes 19 (dépôt
-cimes19-wordpress-theme) porte l'apparence du site. Code source et versions : https://github.com/nclro/cimes19-wordpress
+de filtre d'Actus & sorties, sorties terminées, Calendrier de la grimpe, annonces du forum FSGT importées en
+brouillons. Le thème Cimes 19 (dépôt cimes19-wordpress-theme) porte l'apparence du site. Code source et versions :
+https://github.com/nclro/cimes19-wordpress
 
 == Où modifier quoi ==
 
@@ -38,6 +39,11 @@ calendrier) est dans le style.css du thème Cimes 19 : l'extension ne fait que l
   tableur Google intégré et le bouton vers le tableur) : inc/calendrier.php et assets/js/calendrier.js, mode d'emploi
   en tête du script, avec ses réglages : LIEUX (lieux et clé de couleur de chacun), EN_GRAS (« Voisins »), ATTENTE
   (délai de Google). Couleur de chaque mur : style.css du thème, section 9.
+* Annonces du forum FSGT (toutes les heures, les nouvelles annonces de la catégorie Cimes 19 > Sorties > Annonces
+  du forum deviennent des articles brouillons de « Sorties », à relire puis publier) : inc/annonces-forum.php, mode
+  d'emploi en tête, avec ses réglages (CIMES_19_FORUM_…). Connexion au forum : réglages de WP Discourse (Discourse >
+  Connection). Tâche planifiée « cimes_19_annonces_forum », visible et lançable à la main avec WP Crontrol ; en cas
+  de problème, l'administration le signale, avec un lien « Réessayer maintenant ».
 * Cache : inc/cache.php. Le cache de WP Fastest Cache est vidé tout seul à l'enregistrement d'un menu (menu
   principal, pastilles) ou d'une composition (« Bandeau »…), et, CSS/JS minifiés compris, quand Quickdrawn le
   demande (envoi ou suppression d'un mur, mise à jour de Quickdrawn).
@@ -49,8 +55,8 @@ calendrier) est dans le style.css du thème Cimes 19 : l'extension ne fait que l
 
 L'extension et le thème ne s'appellent pas l'un l'autre : ils se retrouvent par des noms de classes (c19-filtres-actu,
 c19-filtres, c19-calendrier, c19-cal__…), que le thème place dans ses modèles et met en forme.
-* Sans le thème Cimes 19, les correctifs d'Event Post, les sorties terminées et le calendrier marchent, sans mise en
-  forme ; les pastilles n'apparaissent pas (pas de groupe c19-filtres-actu où les mettre).
+* Sans le thème Cimes 19, les correctifs d'Event Post, les sorties terminées, le calendrier et les annonces du forum
+  marchent, sans mise en forme ; les pastilles n'apparaissent pas (pas de groupe c19-filtres-actu où les mettre).
 * Sans l'extension, le thème affiche le site sans pastilles ni calendrier, avec les défauts d'Event Post, les
   sorties ne passent plus dans « On y était », et le cache n'est plus vidé à l'enregistrement d'un menu ou d'une
   composition (le vider à la main dans WP Fastest Cache) ; l'administration le signale.
@@ -61,6 +67,11 @@ c19-filtres, c19-calendrier, c19-cal__…), que le thème place dans ses modèle
 
 Le Calendrier de la grimpe lit, dans le navigateur de chaque visiteur de la page, le tableur Google public du club
 intégré à la page (docs.google.com) : rien n'est envoyé au-dehors depuis le serveur du site.
+
+Toutes les heures, le serveur du site lit les annonces de sorties du forum FSGT (forum.montagne-escalade-fsgt.org),
+avec la clé d'API réglée dans WP Discourse, envoyée seulement à ce forum, en https ; les images et pièces jointes des
+annonces importées sont copiées dans la Médiathèque. Si les annonces ne peuvent plus être lues depuis plus d'un jour,
+un courriel part une fois à l'adresse d'administration du site (seulement depuis cimes19.fr).
 
 Pour ses mises à jour, le site demande à GitHub (api.github.com) la dernière release du dépôt de l'extension, quand
 WordPress cherche des mises à jour : deux fois par jour, et à l'ouverture d'Extensions ou de Tableau de bord > Mises

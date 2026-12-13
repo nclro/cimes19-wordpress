@@ -83,4 +83,5 @@ celui de QuickDrawn (`../quickdrawn/tools/`).
 
 Les autres fichiers de `outils/` servent à publier l'extension : `verifier.sh` (à lancer avant un commit),
 `version.sh`, les hooks git de `git-hooks/` et leur test `tester-git-hooks.sh`. Mode d'emploi : `CLAUDE.md`,
-sections « Travailler sur l'extension » et « Git ».
+sections « Travailler sur l'extension » et « Git ». `comparer-annonces.php` sert à mettre au point l'import des
+annonces du forum par l'extension (mode d'emploi en tête).
