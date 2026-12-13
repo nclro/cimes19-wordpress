@@ -3,7 +3,7 @@ Contributors: nclro
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -89,6 +89,19 @@ Première installation, avec le thème d'avant l'extension : installer et active
 que ses mises à jour tant que ce thème est là), puis la nouvelle version du thème. Le site n'est ainsi jamais sans ces fonctions.
 
 == Changelog ==
+
+= 1.2.0 =
+* Annonces de sorties du forum FSGT importées en brouillons : toutes les heures, chaque nouvelle annonce de la
+  catégorie Cimes 19 > Sorties > Annonces devient un brouillon de « Sorties », avec son texte, ses images et pièces
+  jointes (copiées dans la Médiathèque), les dates de l'agenda (à vérifier avant de publier), une photo du lieu si
+  l'annonce n'a pas d'image et le pseudo de son auteur dans la liste des articles. Rien n'est publié, ni envoyé sur
+  le forum.
+* Le site lit le forum avec la connexion de WP Discourse (menu Discourse > Connection) : la clé d'API doit avoir le
+  droit de lire les listes de sujets et les sujets.
+* Au premier passage, seules les annonces des 30 derniers jours sont prises, au plus 5 par passage ; une annonce déjà
+  recopiée à la main sur le site n'est pas importée.
+* Un problème (clé refusée, forum en panne…) est signalé en haut de l'administration, avec un lien « Réessayer
+  maintenant », et par courriel s'il dure plus d'un jour.
 
 = 1.1.0 =
 * Le cache et les CSS/JS minifiés de WP Fastest Cache sont vidés après l'installation ou la mise à jour de n'importe
