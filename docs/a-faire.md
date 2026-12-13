@@ -17,9 +17,9 @@ Fait le 11/12/2026 : le dépôt `nclro/cimes19-wordpress` a été supprimé (ses
 documents confidentiels) et recréé public, sans pull requests ni wiki, avec `migration` (un seul commit, `chore(init)`)
 pour branche par défaut (renommée `main` le 11/12/2026) ; la CI passe, et la release `v1.0.0` de l'extension est publiée. Reste :
 
-- installer la 1.0.0 sur le site (à la main, une seule fois : le zip de la release
-  https://github.com/nclro/cimes19-wordpress/releases/tag/v1.0.0 ; les versions suivantes y seront proposées dans
-  Extensions), y cliquer « Activer les mises à jour auto » en face de l'extension si on le veut, puis y coller
+- installer l'extension sur le site (à la main, une seule fois : le zip de la dernière release, la 1.2.0 depuis le
+  13/12/2026, https://github.com/nclro/cimes19-wordpress/releases/tag/v1.2.0 ; vérifier avant la connexion de WP
+  Discourse, voir « Annonces du forum » ; les versions suivantes y seront proposées dans Extensions), y cliquer « Activer les mises à jour auto » en face de l'extension si on le veut, puis y coller
   `docs/readme-site.html` : voir « Séparer le thème et l'extension », ci-dessous ;
 - `migration` renommée `main` le 11/12/2026, sur GitHub (les liens web vers l'ancien nom y sont redirigés, pas les
   commandes git) et sur le poste Linux ; reste le poste Windows : si l'ancien `main` y est encore, le renommer
@@ -57,11 +57,14 @@ retirée à la désactivation de l'extension et non plus au changement de thème
 dans `outils/`. Vérifié (`sh outils/verifier.sh`) et essayé dans la copie locale le 13/12/2026 : connexion de
 WP Discourse (Discourse > Connection), passages d'import sur les annonces du forum (forum ajouté à
 `WP_ACCESSIBLE_HOSTS` le temps de l'essai), 5 brouillons créés, puis refaits à l'identique après la relecture du
-code. Reste :
+code. Publié le 13/12/2026 dans la version 1.2.0 de l'extension (branche `annonces` fusionnée dans `main`, release
+`v1.2.0`). Reste :
 
 - relire les brouillons dans l'éditeur (ordinateur et téléphone) et l'aspect des avertissements de
-  l'administration ;
-- envoyer la branche (la CI lance Plugin Check), fusionner dans la branche par défaut, publier une version de
-  l'extension (1.2.0 : une nouvelle fonction) ; mettre à jour `docs/readme-site.html` (section « Forum FSGT ») ;
-- sur le site : vérifier la clé d'API et le nom d'utilisateur de WP Discourse (droit de lire les listes de sujets
-  et les sujets) après la mise à jour.
+  l'administration (pas fait avant la publication) ;
+- mettre à jour `docs/readme-site.html` (section « Forum FSGT ») ;
+- supprimer le worktree `../cimes19-wordpress-annonces` et la branche `annonces`, sur le poste Linux et sur GitHub ;
+- sur le site, avant d'installer l'extension : vérifier la clé d'API et le nom d'utilisateur de WP Discourse (droit
+  de lire les listes de sujets et les sujets). Dès l'installation, la tâche horaire importe en brouillons les
+  annonces des 30 derniers jours : les relire, et supprimer celles qui ne sont pas des sorties (« Agenda des
+  sorties »…).
