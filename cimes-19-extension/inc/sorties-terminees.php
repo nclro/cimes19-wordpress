@@ -9,8 +9,9 @@
  * - avec une date de fin dans l'agenda (encadré des dates d'Event Post) : le lendemain de son dernier jour, que la date
  *   ait une heure ou non (seule la date compte) : une sortie qui finit le 25 reste dans « Sorties » toute la journée
  *   du 25, comme dans la liste de l'agenda, et passe dans « On y était » la nuit suivante ;
- * - sans date dans l'agenda : 6 mois après la date de publication de l'article (CIMES_19_SORTIES_SANS_DATE). Les
- *   sorties sont souvent annoncées 3 ou 4 mois à l'avance : un délai plus court les ferait basculer trop tôt.
+ * - sans date dans l'agenda : 6 mois après la date de publication de l'article (délai réglable dans Réglages >
+ *   Cimes 19). Les sorties sont souvent annoncées 3 ou 4 mois à l'avance : un délai plus court les ferait basculer trop
+ *   tôt.
  *
  * Chaque article n'est déplacé qu'une fois (champ caché « _c19_sortie_terminee », qui garde la date du déplacement) :
  * si on lui remet la catégorie « Sorties » à la main, il la garde. Le cache de WP Fastest Cache est vidé après
@@ -20,12 +21,10 @@
  * 0 h 05. Elle part à la première visite qui fait travailler WordPress (administration, page pas encore en cache…) :
  * le déplacement peut donc avoir lieu quelques heures plus tard. L'extension WP Crontrol permet de voir la tâche et
  * de la lancer à la main. Si une des deux catégories change d'adresse, la tâche ne fait plus rien. Elle est retirée
- * quand l'extension est désactivée (cimes-19-extension.php).
+ * quand l'extension est désactivée (cimes-19-extension.php), ou quand le passage est désactivé dans Réglages > Cimes 19.
  */
 
 defined( 'ABSPATH' ) || exit;
-
-const CIMES_19_SORTIES_SANS_DATE = '6 months';   // sortie sans date dans l'agenda : délai après la publication (écrit en anglais : « 6 months », « 90 days »)
 
 function cimes_19_deplacer_sorties_terminees() {
 	$sorties    = get_category_by_slug( 'sortie' );
@@ -35,7 +34,7 @@ function cimes_19_deplacer_sorties_terminees() {
 	}
 	$maintenant = new DateTimeImmutable( 'now', wp_timezone() );   // heure de Paris (Réglages > Général)
 	$aujourdhui = $maintenant->format( 'Y-m-d' );
-	$limite     = $maintenant->modify( '-' . CIMES_19_SORTIES_SANS_DATE )->format( 'Y-m-d H:i:s' );
+	$limite     = $maintenant->modify( '-' . (int) cimes_19_reglage( 'sorties_mois' ) . ' months' )->format( 'Y-m-d H:i:s' );
 	$articles   = get_posts(
 		array(
 			'post_type'    => 'post',
@@ -68,14 +67,13 @@ function cimes_19_deplacer_sorties_terminees() {
 }
 add_action( 'cimes_19_sorties_terminees', 'cimes_19_deplacer_sorties_terminees' );
 
-// Inscription de la tâche quotidienne, si elle ne l'est pas déjà. Première échéance : aujourd'hui à 0 h 05, en général
-// déjà passée, donc la tâche part dès la visite suivante (les sorties déjà terminées sont déplacées tout de suite),
-// puis chaque jour.
+// Inscription de la tâche quotidienne, ou retrait si le passage est désactivé (Réglages > Cimes 19). Première
+// échéance : aujourd'hui à 0 h 05, en général déjà passée, donc la tâche part dès la visite suivante (les sorties déjà
+// terminées sont déplacées tout de suite), puis chaque jour.
 add_action(
 	'init',
 	function () {
-		if ( ! wp_next_scheduled( 'cimes_19_sorties_terminees' ) ) {
-			wp_schedule_event( ( new DateTimeImmutable( 'today 00:05', wp_timezone() ) )->getTimestamp(), 'daily', 'cimes_19_sorties_terminees' );
-		}
+		$debut = ( new DateTimeImmutable( 'today 00:05', wp_timezone() ) )->getTimestamp();
+		cimes_19_planifier( 'cimes_19_sorties_terminees', cimes_19_reglage( 'sorties_actif' ) ? 'daily' : false, $debut );
 	}
 );

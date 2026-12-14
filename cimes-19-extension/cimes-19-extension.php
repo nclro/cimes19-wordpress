@@ -44,6 +44,7 @@ add_action(
 			);
 			return;
 		}
+		require __DIR__ . '/inc/reglages.php';
 		require __DIR__ . '/inc/cache.php';
 		require __DIR__ . '/inc/event-post.php';
 		require __DIR__ . '/inc/pastilles.php';

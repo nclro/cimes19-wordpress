@@ -1,8 +1,9 @@
 <?php
 /**
- * Annonces du forum FSGT : toutes les heures, le site lit les catégories Cimes 19 > Sorties > Annonces
+ * Annonces du forum FSGT : à l'intervalle choisi (toutes les heures au départ), le site lit les catégories du forum
+ * choisies (au départ Cimes 19 > Sorties > Annonces
  * (https://forum.montagne-escalade-fsgt.org/c/cimes-19/sorties/annonces/35) et Interclubs > Sorties ouvertes à tous
- * les clubs (https://forum.montagne-escalade-fsgt.org/c/interclubs/sorties-interclubs/53) du forum et fait de chaque
+ * les clubs (https://forum.montagne-escalade-fsgt.org/c/interclubs/sorties-interclubs/53)) et fait de chaque
  * nouvelle annonce (le 1er message du sujet) un article BROUILLON de la catégorie « Sorties » (adresse « sortie »), à
  * relire puis publier à la main (Articles > Brouillons ; « Annonce du forum (pseudo) » est écrit à côté du titre dans
  * la liste).
@@ -49,19 +50,20 @@
  *
  * En cas de problème (clé refusée ou expirée, forum en panne, catégorie introuvable…), rien n'est perdu : les annonces
  * seront prises au premier passage réussi ; une catégorie illisible n'empêche pas d'importer celles des autres. Le
- * problème est affiché aux administrateurs en haut de l'administration
- * (tout de suite, ou au bout de 3 échecs de suite si le forum ne répond simplement pas), avec un lien « Réessayer
- * maintenant » ; s'il dure plus d'un jour, un courriel part une fois à l'adresse d'administration (Réglages > Général),
+ * problème est affiché aux administrateurs en haut de l'administration (tout de suite, ou si le forum ne répond
+ * simplement pas, 2 heures après le 1er échec), avec un lien « Réessayer maintenant » ; s'il dure plus d'un jour, un courriel part une fois à l'adresse d'administration (Réglages > Général),
  * seulement depuis le vrai site (adresse cimes19.fr, CIMES_19_FORUM_VRAI_SITE : pas depuis une copie de test).
  *
- * Tâche planifiée WP-Cron « cimes_19_annonces_forum », toutes les heures (visible et lançable à la main avec
- * l'extension WP Crontrol). Elle part à la première visite qui fait travailler WordPress après l'heure prévue.
+ * Récupération activée ou non, intervalle et catégories du forum : Réglages > Cimes 19 (inc/reglages.php). Désactivée,
+ * elle n'a plus de tâche planifiée ni d'avertissement dans l'administration ; réactivée, elle reprend aux annonces des
+ * 30 derniers jours, pas à toutes celles publiées pendant la pause.
+ *
+ * Tâche planifiée WP-Cron « cimes_19_annonces_forum » (visible et lançable à la main avec l'extension WP Crontrol).
+ * Elle part à la première visite qui fait travailler WordPress après l'heure prévue.
  */
 
 defined( 'ABSPATH' ) || exit;
 
-const CIMES_19_FORUM_CATEGORIES      = array( 35, 53 );   // n° des catégories lues sur le forum (numéros du forum, pas du site) :
-                                                         // Annonces du club, Sorties ouvertes à tous les clubs
 const CIMES_19_FORUM_PREMIER_PASSAGE = '30 days';   // annonces lues au tout premier passage réussi ; ensuite, la date de
                                                     // départ ne dépasse jamais « il y a 30 jours » (écrit en anglais)
 const CIMES_19_FORUM_PAR_PASSAGE     = 5;           // annonces importées au plus à chaque passage
@@ -272,8 +274,9 @@ function cimes_19_forum_importer() {
 	// anciens que la date de départ : rien n'est manqué, même après une longue panne. Date de départ et sujets vus sont
 	// communs aux catégories : un n° de sujet est unique sur tout le forum. Une catégorie illisible (supprimée, réservée
 	// à un groupe…) n'empêche pas de lire les autres.
+	$categories = cimes_19_reglage( 'forum_categories' );   // numéros du forum, pas du site
 	$illisibles = array();   // n° de catégorie => erreur
-	foreach ( CIMES_19_FORUM_CATEGORIES as $categorie ) {
+	foreach ( $categories as $categorie ) {
 		for ( $page = 0; $page < 20; $page++ ) {
 			$liste = cimes_19_forum_lire( '/c/' . $categorie . '.json?order=created&ascending=false&page=' . $page );
 			if ( is_wp_error( $liste ) ) {
@@ -296,7 +299,7 @@ function cimes_19_forum_importer() {
 			}
 		}
 	}
-	if ( count( $illisibles ) === count( CIMES_19_FORUM_CATEGORIES ) ) {
+	if ( count( $illisibles ) === count( $categories ) ) {
 		return reset( $illisibles );   // rien n'a pu être lu : clé refusée, forum en panne…
 	}
 	asort( $nouveaux );   // les plus anciens d'abord
@@ -1219,7 +1222,7 @@ function cimes_19_forum_conseil( $cause ) {
 	$conseils = array(
 		'reglages'    => "remplir la connexion au forum dans le menu Discourse > Connection (adresse du forum, clé d'API, nom d'utilisateur), puis réessayer.",
 		'cle'         => "vérifier la clé dans le menu Discourse > Connection (« Connection Status »). Si elle a été supprimée ou a expiré sur le forum, en demander une nouvelle à un administrateur du forum et la recopier dans ce menu, puis réessayer.",
-		'introuvable' => 'vérifier que la catégorie citée ci-dessus existe toujours sur le forum (son numéro est à la fin de son adresse) ; sinon changer son numéro dans CIMES_19_FORUM_CATEGORIES, dans inc/annonces-forum.php de l\'extension Cimes 19.',
+		'introuvable' => 'vérifier que la catégorie citée ci-dessus existe toujours sur le forum (son numéro est à la fin de son adresse) ; sinon changer son numéro dans Réglages > Cimes 19.',
 		'injoignable' => "le forum est sans doute en panne ou en maintenance : rien à faire si cela ne dure pas. S'il marche dans le navigateur, vérifier la connexion dans le menu Discourse > Connection.",
 		'site'        => 'voir le message ci-dessus ; si la catégorie Sorties a été supprimée, la recréer avec l\'adresse « sortie ».',
 	);
@@ -1230,7 +1233,7 @@ function cimes_19_forum_conseil( $cause ) {
 add_action(
 	'admin_notices',
 	function () {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( 'manage_options' ) || ! cimes_19_reglage( 'forum_actif' ) ) {
 			return;
 		}
 		$etat     = (array) get_option( CIMES_19_FORUM_ETAT, array() );
@@ -1251,7 +1254,7 @@ add_action(
 			$avertir( 'warning', sprintf( 'après %d passages ratés, ces annonces ont été laissées de côté (à recopier à la main si besoin) : %s.', (int) CIMES_19_FORUM_ESSAIS, implode( ', ', $liens ) ) );
 		}
 		if ( 'en_cours' === $resultat ) {
-			$avertir( 'info', "un passage était déjà en cours (celui de chaque heure) : les nouvelles annonces seront dans les brouillons d'ici quelques minutes." );
+			$avertir( 'info', "un passage était déjà en cours (celui de la tâche planifiée) : les nouvelles annonces seront dans les brouillons d'ici quelques minutes." );
 			return;
 		}
 		if ( null !== $resultat && ! $erreur ) {
@@ -1259,8 +1262,8 @@ add_action(
 			$avertir( 'success', '0' === $resultat ? 'connexion au forum rétablie, aucune nouvelle annonce.' : sprintf( '%s nouvelle(s) annonce(s) en brouillon : <a href="%s">voir les brouillons</a>.', (int) $resultat, esc_url( $brouillons ) ) );
 			return;
 		}
-		// le forum qui ne répond pas une heure ou deux n'est pas un souci : averti au 3e échec de suite
-		if ( ! $erreur || ( in_array( $erreur['cause'], array( 'injoignable', 'reponse' ), true ) && $erreur['essais'] < 3 && null === $resultat ) ) {
+		// le forum qui ne répond pas une heure ou deux n'est pas un souci : averti 2 heures après le 1er échec de suite
+		if ( ! $erreur || ( in_array( $erreur['cause'], array( 'injoignable', 'reponse' ), true ) && time() - $erreur['depuis'] < 2 * HOUR_IN_SECONDS && null === $resultat ) ) {
 			return;
 		}
 		$lien = wp_nonce_url( admin_url( 'admin-post.php?action=c19_annonces_forum' ), 'c19_annonces_forum' );
@@ -1286,6 +1289,9 @@ add_action(
 			wp_die( 'Réservé aux administrateurs.' );
 		}
 		check_admin_referer( 'c19_annonces_forum' );
+		if ( ! cimes_19_reglage( 'forum_actif' ) ) {
+			wp_die( 'La récupération des annonces du forum est désactivée (Réglages > Cimes 19).' );
+		}
 		// passage fait comme par la tâche planifiée, sans utilisateur : les images copiées n'ont pas d'auteur, et le texte
 		// des annonces est filtré comme pour un simple rédacteur (un administrateur pourrait enregistrer du HTML libre)
 		$moi = get_current_user_id();
@@ -1313,12 +1319,22 @@ add_filter(
 	2
 );
 
-// Inscription de la tâche horaire, si elle ne l'est pas déjà ; premier passage à la visite suivante.
-add_action(
-	'init',
-	function () {
-		if ( ! wp_next_scheduled( 'cimes_19_annonces_forum' ) ) {
-			wp_schedule_event( time(), 'hourly', 'cimes_19_annonces_forum' );
-		}
+// Tâche inscrite à l'intervalle des réglages, ou retirée si la récupération est désactivée ; premier passage à la
+// visite suivante. $remplacer : intervalle changé (cimes_19_planifier).
+function cimes_19_forum_planifier( $remplacer = false ) {
+	cimes_19_planifier( 'cimes_19_annonces_forum', cimes_19_reglage( 'forum_actif' ) ? cimes_19_reglage( 'forum_intervalle' ) : false, time(), $remplacer );
+}
+add_action( 'init', 'cimes_19_forum_planifier' );   // WordPress passe '' : $remplacer faux
+
+// Réglages > Cimes 19 enregistré ($avant : les réglages d'avant ; au tout premier enregistrement, WordPress passe le
+// nom du réglage : la récupération était alors active). Récupération réactivée : reprise aux annonces des 30 derniers
+// jours, comme au tout premier passage, et non à toutes celles publiées pendant la pause ; ancien problème oublié.
+function cimes_19_forum_reglages_enregistres( $avant ) {
+	if ( cimes_19_reglage( 'forum_actif' ) && is_array( $avant ) && ! $avant['forum_actif'] ) {
+		cimes_19_forum_avancer( array() );
+		cimes_19_forum_noter_resultat( 0 );
 	}
-);
+	cimes_19_forum_planifier( true );
+}
+add_action( 'update_option_c19_reglages', 'cimes_19_forum_reglages_enregistres' );
+add_action( 'add_option_c19_reglages', 'cimes_19_forum_reglages_enregistres' );

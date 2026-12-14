@@ -3,7 +3,7 @@
  * Comparer les annonces du forum aux articles du site, pour améliorer l'import (extension Cimes 19,
  * cimes-19-extension/inc/annonces-forum.php).
  *
- * Pour chaque sujet des catégories lues par l'import (CIMES_19_FORUM_CATEGORIES, toutes les pages), l'outil (si la clé n'a pas le droit de lire
+ * Pour chaque sujet des catégories lues par l'import (Réglages > Cimes 19, toutes les pages), l'outil (si la clé n'a pas le droit de lire
  * les listes de sujets : pour chaque sujet du forum dont un article du site donne le lien) :
  * - retrouve l'article du site qui lui correspond, s'il existe (n° du sujet noté par WP Discourse, lien vers ce seul
  *   sujet dans le texte, ou même titre ; jamais un brouillon fait par l'import) ;
@@ -51,7 +51,7 @@ function c19_comparer_texte( $html ) {   // texte seul, espaces réduits
 
 // 1. Sujets des catégories, toutes pages
 $sujets = array();
-foreach ( CIMES_19_FORUM_CATEGORIES as $categorie ) {
+foreach ( cimes_19_reglage( 'forum_categories' ) as $categorie ) {
 	for ( $page = 0; $page < 30; $page++ ) {
 		$liste = c19_comparer_lire( '/c/' . $categorie . '.json?page=' . $page );
 		if ( is_wp_error( $liste ) ) {

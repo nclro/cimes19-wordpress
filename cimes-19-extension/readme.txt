@@ -33,18 +33,22 @@ calendrier) est dans le style.css du thème Cimes 19 : l'extension ne fait que l
   classe c19-filtres-actu que le thème place sur la page Actus & sorties et les pages de catégorie
   (patterns/filtres-actu.php). Style : thème, section 7.
 * Sorties terminées (chaque nuit, les sorties passées vont de « Sorties » à « On y était ») : inc/sorties-terminees.php,
-  mode d'emploi en tête. Délai pour une sortie sans date dans l'agenda : CIMES_19_SORTIES_SANS_DATE. Tâche planifiée
-  « cimes_19_sorties_terminees », visible et lançable à la main avec l'extension WP Crontrol.
+  mode d'emploi en tête. Activer ou non, délai pour une sortie sans date dans l'agenda : Réglages > Cimes 19. Tâche
+  planifiée « cimes_19_sorties_terminees », visible et lançable à la main avec l'extension WP Crontrol.
 * Calendrier de la grimpe (page calendrier-des-referents : un bloc Groupe de classe « c19-calendrier » y contient le
   tableur Google intégré et le bouton vers le tableur) : inc/calendrier.php et assets/js/calendrier.js, mode d'emploi
   en tête du script, avec ses réglages : LIEUX (lieux et clé de couleur de chacun), EN_GRAS (« Voisins »), ATTENTE
   (délai de Google). Couleur de chaque mur : style.css du thème, section 9.
 * Annonces du forum FSGT (toutes les heures, les nouvelles annonces des catégories Cimes 19 > Sorties > Annonces et
   Interclubs > Sorties ouvertes à tous les clubs du forum deviennent des articles brouillons de « Sorties », à relire
-  puis publier) : inc/annonces-forum.php, mode
-  d'emploi en tête, avec ses réglages (CIMES_19_FORUM_…). Connexion au forum : réglages de WP Discourse (Discourse >
-  Connection). Tâche planifiée « cimes_19_annonces_forum », visible et lançable à la main avec WP Crontrol ; en cas
-  de problème, l'administration le signale, avec un lien « Réessayer maintenant ».
+  puis publier) : inc/annonces-forum.php, mode d'emploi en tête, avec ses réglages techniques (CIMES_19_FORUM_…).
+  Activer ou non, intervalle, catégories du forum : Réglages > Cimes 19. Connexion au forum : réglages de WP
+  Discourse (Discourse > Connection). Tâche planifiée « cimes_19_annonces_forum », visible et lançable à la main avec
+  WP Crontrol ; en cas de problème, l'administration le signale, avec un lien « Réessayer maintenant ».
+* Réglages > Cimes 19 : inc/reglages.php. Annonces du forum (activer ou non, intervalle, catégories du forum) et
+  sorties terminées (activer ou non, délai pour une sortie sans date), gardés dans le réglage c19_reglages. Une tâche
+  désactivée est retirée ; un intervalle changé est pris dès l'enregistrement de la page. Annonces réactivées : reprise
+  aux annonces des 30 derniers jours, pas à toutes celles publiées pendant la pause.
 * Cache : inc/cache.php. Le cache de WP Fastest Cache est vidé tout seul à l'enregistrement d'un menu (menu
   principal, pastilles) ou d'une composition (« Bandeau »…), et, CSS/JS minifiés compris, quand Quickdrawn le
   demande (envoi ou suppression d'un mur, mise à jour de Quickdrawn).
@@ -69,9 +73,9 @@ c19-filtres, c19-calendrier, c19-cal__…), que le thème place dans ses modèle
 Le Calendrier de la grimpe lit, dans le navigateur de chaque visiteur de la page, le tableur Google public du club
 intégré à la page (docs.google.com) : rien n'est envoyé au-dehors depuis le serveur du site.
 
-Toutes les heures, le serveur du site lit les annonces de sorties du forum FSGT (forum.montagne-escalade-fsgt.org),
-avec la clé d'API réglée dans WP Discourse, envoyée seulement à ce forum, en https ; les images et pièces jointes des
-annonces importées sont copiées dans la Médiathèque. Si les annonces ne peuvent plus être lues depuis plus d'un jour,
+Toutes les heures (intervalle réglable, ou jamais, dans Réglages > Cimes 19), le serveur du site lit les annonces de
+sorties du forum FSGT (forum.montagne-escalade-fsgt.org), avec la clé d'API réglée dans WP Discourse, envoyée
+seulement à ce forum, en https ; les images et pièces jointes des annonces importées sont copiées dans la Médiathèque. Si les annonces ne peuvent plus être lues depuis plus d'un jour,
 un courriel part une fois à l'adresse d'administration du site (seulement depuis cimes19.fr).
 
 Pour ses mises à jour, le site demande à GitHub (api.github.com) la dernière release du dépôt de l'extension, quand
