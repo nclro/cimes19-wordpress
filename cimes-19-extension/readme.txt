@@ -39,8 +39,9 @@ calendrier) est dans le style.css du thème Cimes 19 : l'extension ne fait que l
   tableur Google intégré et le bouton vers le tableur) : inc/calendrier.php et assets/js/calendrier.js, mode d'emploi
   en tête du script, avec ses réglages : LIEUX (lieux et clé de couleur de chacun), EN_GRAS (« Voisins »), ATTENTE
   (délai de Google). Couleur de chaque mur : style.css du thème, section 9.
-* Annonces du forum FSGT (toutes les heures, les nouvelles annonces de la catégorie Cimes 19 > Sorties > Annonces
-  du forum deviennent des articles brouillons de « Sorties », à relire puis publier) : inc/annonces-forum.php, mode
+* Annonces du forum FSGT (toutes les heures, les nouvelles annonces des catégories Cimes 19 > Sorties > Annonces et
+  Interclubs > Sorties ouvertes à tous les clubs du forum deviennent des articles brouillons de « Sorties », à relire
+  puis publier) : inc/annonces-forum.php, mode
   d'emploi en tête, avec ses réglages (CIMES_19_FORUM_…). Connexion au forum : réglages de WP Discourse (Discourse >
   Connection). Tâche planifiée « cimes_19_annonces_forum », visible et lançable à la main avec WP Crontrol ; en cas
   de problème, l'administration le signale, avec un lien « Réessayer maintenant ».

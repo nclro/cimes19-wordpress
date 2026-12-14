@@ -3,7 +3,7 @@
  * Comparer les annonces du forum aux articles du site, pour améliorer l'import (extension Cimes 19,
  * cimes-19-extension/inc/annonces-forum.php).
  *
- * Pour chaque sujet de la catégorie Annonces du forum (toutes les pages), l'outil (si la clé n'a pas le droit de lire
+ * Pour chaque sujet des catégories lues par l'import (CIMES_19_FORUM_CATEGORIES, toutes les pages), l'outil (si la clé n'a pas le droit de lire
  * les listes de sujets : pour chaque sujet du forum dont un article du site donne le lien) :
  * - retrouve l'article du site qui lui correspond, s'il existe (n° du sujet noté par WP Discourse, lien vers ce seul
  *   sujet dans le texte, ou même titre ; jamais un brouillon fait par l'import) ;
@@ -49,22 +49,24 @@ function c19_comparer_texte( $html ) {   // texte seul, espaces réduits
 	return trim( preg_replace( '/\s+/u', ' ', html_entity_decode( wp_strip_all_tags( str_replace( array( '<br>', '</p>', '</li>', '</h' ), array( "\n", "\n", "\n", "\n</h" ), $html ) ), ENT_QUOTES, 'UTF-8' ) ) );
 }
 
-// 1. Sujets de la catégorie, toutes pages
+// 1. Sujets des catégories, toutes pages
 $sujets = array();
-for ( $page = 0; $page < 30; $page++ ) {
-	$liste = c19_comparer_lire( '/c/' . CIMES_19_FORUM_CATEGORIE . '.json?page=' . $page );
-	if ( is_wp_error( $liste ) ) {
-		WP_CLI::warning( 'liste des annonces refusée (' . $liste->get_error_message() . ') : sujets pris dans les liens des articles du site.' );
-		$sujets = null;
-		break;
-	}
-	foreach ( $liste['topic_list']['topics'] ?? array() as $s ) {
-		if ( (int) ( $s['category_id'] ?? 0 ) === CIMES_19_FORUM_CATEGORIE ) {
-			$sujets[ (int) $s['id'] ] = $s;
+foreach ( CIMES_19_FORUM_CATEGORIES as $categorie ) {
+	for ( $page = 0; $page < 30; $page++ ) {
+		$liste = c19_comparer_lire( '/c/' . $categorie . '.json?page=' . $page );
+		if ( is_wp_error( $liste ) ) {
+			WP_CLI::warning( 'liste des annonces refusée (' . $liste->get_error_message() . ') : sujets pris dans les liens des articles du site.' );
+			$sujets = null;
+			break 2;
 		}
-	}
-	if ( empty( $liste['topic_list']['more_topics_url'] ) || empty( $liste['topic_list']['topics'] ) ) {
-		break;
+		foreach ( $liste['topic_list']['topics'] ?? array() as $s ) {
+			if ( (int) ( $s['category_id'] ?? 0 ) === $categorie ) {
+				$sujets[ (int) $s['id'] ] = $s;
+			}
+		}
+		if ( empty( $liste['topic_list']['more_topics_url'] ) || empty( $liste['topic_list']['topics'] ) ) {
+			break;
+		}
 	}
 }
 // 2. Articles du site (sauf les brouillons faits par l'import lui-même : rien à comparer) : titre → article ; sans

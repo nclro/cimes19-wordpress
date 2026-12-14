@@ -1,9 +1,11 @@
 <?php
 /**
- * Annonces du forum FSGT : toutes les heures, le site lit la catégorie Cimes 19 > Sorties > Annonces du forum
- * (https://forum.montagne-escalade-fsgt.org/c/cimes-19/sorties/annonces/35) et fait de chaque nouvelle annonce (le
- * 1er message du sujet) un article BROUILLON de la catégorie « Sorties » (adresse « sortie »), à relire puis publier
- * à la main (Articles > Brouillons ; « Annonce du forum (pseudo) » est écrit à côté du titre dans la liste).
+ * Annonces du forum FSGT : toutes les heures, le site lit les catégories Cimes 19 > Sorties > Annonces
+ * (https://forum.montagne-escalade-fsgt.org/c/cimes-19/sorties/annonces/35) et Interclubs > Sorties ouvertes à tous
+ * les clubs (https://forum.montagne-escalade-fsgt.org/c/interclubs/sorties-interclubs/53) du forum et fait de chaque
+ * nouvelle annonce (le 1er message du sujet) un article BROUILLON de la catégorie « Sorties » (adresse « sortie »), à
+ * relire puis publier à la main (Articles > Brouillons ; « Annonce du forum (pseudo) » est écrit à côté du titre dans
+ * la liste).
  *
  * Le brouillon contient :
  * - le titre du sujet (avec l'année si le titre donne des dates sans elle, comme le fait l'équipe) et le texte de
@@ -31,7 +33,9 @@
  * ne revient pas. Une annonce qui a déjà son article n'est pas importée : article recopié à la main (il donne le lien
  * du sujet, et d'aucun autre : un récapitulatif qui cite plusieurs annonces n'en bloque aucune), ou sortie envoyée sur
  * le forum par le site lui-même avec WP Discourse, de la 1.5.3 à la 1.5.8 du thème (champ « discourse_topic_id » de
- * l'article). Au tout premier passage réussi, seules les annonces des 30 derniers jours sont prises
+ * l'article). Une reprise d'une annonce déjà importée n'est pas importée non plus : même auteur et mêmes dates dans le
+ * titre (« … - 1 place restante », sortie du club reprise dans les sorties interclubs ; voir cimes_19_forum_reprise).
+ * Au tout premier passage réussi, seules les annonces des 30 derniers jours sont prises
  * (CIMES_19_FORUM_PREMIER_PASSAGE) ; au plus 5 par passage, les suivantes viennent au passage d'après. Tant que son
  * brouillon n'est pas complet, l'article reste au statut interne « auto-draft », invisible dans l'administration : un
  * passage coupé net (copie d'images trop longue pour l'hébergeur) le laisse ainsi, il est effacé et l'annonce refaite
@@ -44,7 +48,8 @@
  * Elle n'est envoyée qu'au forum, à son adresse exacte en https (jamais en suivant une redirection vers un autre site).
  *
  * En cas de problème (clé refusée ou expirée, forum en panne, catégorie introuvable…), rien n'est perdu : les annonces
- * seront prises au premier passage réussi. Le problème est affiché aux administrateurs en haut de l'administration
+ * seront prises au premier passage réussi ; une catégorie illisible n'empêche pas d'importer celles des autres. Le
+ * problème est affiché aux administrateurs en haut de l'administration
  * (tout de suite, ou au bout de 3 échecs de suite si le forum ne répond simplement pas), avec un lien « Réessayer
  * maintenant » ; s'il dure plus d'un jour, un courriel part une fois à l'adresse d'administration (Réglages > Général),
  * seulement depuis le vrai site (adresse cimes19.fr, CIMES_19_FORUM_VRAI_SITE : pas depuis une copie de test).
@@ -55,7 +60,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const CIMES_19_FORUM_CATEGORIE       = 35;          // n° de la catégorie Annonces sur le forum (numéro du forum, pas du site)
+const CIMES_19_FORUM_CATEGORIES      = array( 35, 53 );   // n° des catégories lues sur le forum (numéros du forum, pas du site) :
+                                                         // Annonces du club, Sorties ouvertes à tous les clubs
 const CIMES_19_FORUM_PREMIER_PASSAGE = '30 days';   // annonces lues au tout premier passage réussi ; ensuite, la date de
                                                     // départ ne dépasse jamais « il y a 30 jours » (écrit en anglais)
 const CIMES_19_FORUM_PAR_PASSAGE     = 5;           // annonces importées au plus à chaque passage
@@ -225,7 +231,7 @@ function cimes_19_forum_noter_essai( $sujet, $pas = 1 ) {
 }
 
 /**
- * Un passage : lit la liste des sujets de la catégorie et importe les nouveaux. Renvoie le nombre de brouillons créés,
+ * Un passage : lit la liste des sujets des catégories et importe les nouveaux. Renvoie le nombre de brouillons créés,
  * ou une erreur. Lancé par la tâche planifiée et par « Réessayer maintenant ».
  */
 function cimes_19_forum_recuperer() {
@@ -262,27 +268,36 @@ function cimes_19_forum_importer() {
 	$etat['depuis'] = $etat['depuis'] ?: strtotime( '-' . CIMES_19_FORUM_PREMIER_PASSAGE );   // aucun passage réussi encore
 	$nouveaux = array();
 	$titres   = array();
-	// sujets du plus récent au plus ancien, page par page (30 par page), jusqu'aux sujets plus anciens que la date de
-	// départ : rien n'est manqué, même après une longue panne
-	for ( $page = 0; $page < 20; $page++ ) {
-		$liste = cimes_19_forum_lire( '/c/' . CIMES_19_FORUM_CATEGORIE . '.json?order=created&ascending=false&page=' . $page );
-		if ( is_wp_error( $liste ) ) {
-			return $liste;
-		}
-		$sujets = $liste['topic_list']['topics'] ?? array();
-		foreach ( $sujets as $sujet ) {
-			$id   = (int) ( $sujet['id'] ?? 0 );
-			$cree = strtotime( $sujet['created_at'] ?? '' );
-			if ( ! $id || ! $cree || $cree < $etat['depuis'] || isset( $etat['vus'][ $id ] )
-				|| (int) ( $sujet['category_id'] ?? 0 ) !== CIMES_19_FORUM_CATEGORIE || empty( $sujet['visible'] ) ) {
-				continue;   // trop ancien, déjà vu, d'une sous-catégorie ou masqué sur le forum
+	// sujets de chaque catégorie du plus récent au plus ancien, page par page (30 par page), jusqu'aux sujets plus
+	// anciens que la date de départ : rien n'est manqué, même après une longue panne. Date de départ et sujets vus sont
+	// communs aux catégories : un n° de sujet est unique sur tout le forum. Une catégorie illisible (supprimée, réservée
+	// à un groupe…) n'empêche pas de lire les autres.
+	$illisibles = array();   // n° de catégorie => erreur
+	foreach ( CIMES_19_FORUM_CATEGORIES as $categorie ) {
+		for ( $page = 0; $page < 20; $page++ ) {
+			$liste = cimes_19_forum_lire( '/c/' . $categorie . '.json?order=created&ascending=false&page=' . $page );
+			if ( is_wp_error( $liste ) ) {
+				$illisibles[ $categorie ] = $liste;
+				break;
 			}
-			$nouveaux[ $id ] = $cree;
-			$titres[ $id ]   = (string) ( $sujet['title'] ?? '' );
+			$sujets = $liste['topic_list']['topics'] ?? array();
+			foreach ( $sujets as $sujet ) {
+				$id   = (int) ( $sujet['id'] ?? 0 );
+				$cree = strtotime( $sujet['created_at'] ?? '' );
+				if ( ! $id || ! $cree || $cree < $etat['depuis'] || isset( $etat['vus'][ $id ] )
+					|| (int) ( $sujet['category_id'] ?? 0 ) !== $categorie || empty( $sujet['visible'] ) ) {
+					continue;   // trop ancien, déjà vu, d'une sous-catégorie ou masqué sur le forum
+				}
+				$nouveaux[ $id ] = $cree;
+				$titres[ $id ]   = (string) ( $sujet['title'] ?? '' );
+			}
+			if ( ! $sujets || empty( $liste['topic_list']['more_topics_url'] ) || strtotime( end( $sujets )['created_at'] ?? '' ) < $etat['depuis'] ) {
+				break;
+			}
 		}
-		if ( ! $sujets || empty( $liste['topic_list']['more_topics_url'] ) || strtotime( end( $sujets )['created_at'] ?? '' ) < $etat['depuis'] ) {
-			break;
-		}
+	}
+	if ( count( $illisibles ) === count( CIMES_19_FORUM_CATEGORIES ) ) {
+		return reset( $illisibles );   // rien n'a pu être lu : clé refusée, forum en panne…
 	}
 	asort( $nouveaux );   // les plus anciens d'abord
 	$crees = 0;
@@ -307,12 +322,17 @@ function cimes_19_forum_importer() {
 			}
 			return $sujet;   // les annonces restantes seront prises au passage suivant
 		}
-		$article = cimes_19_forum_brouillon( $sujet, $sorties->term_id, $connexion );
+		// 0 : reprise d'une annonce déjà sur le site, rien à créer
+		$article = cimes_19_forum_reprise( $sujet ) ? 0 : cimes_19_forum_brouillon( $sujet, $sorties->term_id, $connexion );
 		if ( is_wp_error( $article ) ) {
 			return $article;
 		}
 		cimes_19_forum_noter_vu( $id, $nouveaux[ $id ] );
 		$crees += $article ? 1 : 0;
+	}
+	if ( $illisibles ) {   // date de départ gardée : rien ne sera perdu de la catégorie illisible
+		$categorie = array_key_first( $illisibles );
+		return new WP_Error( $illisibles[ $categorie ]->get_error_code(), "catégorie $categorie du forum illisible, les autres sont lues : " . $illisibles[ $categorie ]->get_error_message() );
 	}
 	cimes_19_forum_avancer( array_slice( $nouveaux, CIMES_19_FORUM_PAR_PASSAGE, null, true ) );
 	return $crees;
@@ -349,6 +369,42 @@ function cimes_19_forum_articles_du_sujet( $sujet, $connexion ) {
 		}
 	}
 	return $articles;
+}
+
+// Pseudo de l'auteur de l'annonce : celui gardé dans « _c19_forum_pseudo », et cherché là par cimes_19_forum_reprise.
+function cimes_19_forum_pseudo( $sujet ) {
+	return sanitize_user( $sujet['post_stream']['posts'][0]['username'] ?? '' );
+}
+
+/**
+ * Reprise d'une annonce déjà importée (« 1 place restante », sortie du club reprise dans les sorties interclubs) : un
+ * article importé du forum a le même auteur, et son titre donne les mêmes dates que celui du sujet. Les dates seules ne
+ * suffisent pas (plusieurs sorties partent souvent le même week-end), ni celles du texte (un récapitulatif des sorties
+ * en donne qui ne sont pas les siennes). Renvoie le n° de l'article, ou 0. Test : outils/tester-reprises.php.
+ * shortcut: une annonce recopiée à la main (sans « _c19_forum_pseudo ») n'est pas reconnue, et sa reprise devient un
+ * brouillon ; sans effet une fois passées les reprises des sorties recopiées avant la 1.2.0.
+ */
+function cimes_19_forum_reprise( $sujet ) {
+	$pseudo = cimes_19_forum_pseudo( $sujet );
+	$dates  = cimes_19_forum_dates( (string) ( $sujet['title'] ?? '' ), strtotime( $sujet['created_at'] ?? 'now' ) );
+	if ( '' === $pseudo || ! $dates ) {
+		return 0;
+	}
+	$articles = get_posts(
+		array(
+			'post_type'   => 'post',
+			'post_status' => array_diff( array_keys( get_post_stati() ), array( 'auto-draft' ) ),   // même à la corbeille
+			'numberposts' => -1,
+			'meta_key'    => '_c19_forum_pseudo',
+			'meta_value'  => $pseudo,
+		)
+	);
+	foreach ( $articles as $article ) {
+		if ( cimes_19_forum_dates( $article->post_title, strtotime( $article->post_date ) ) === $dates ) {
+			return $article->ID;
+		}
+	}
+	return 0;
 }
 
 // Motif d'un lien vers un sujet du forum (« …/t/sortie-thaurac/5162 » ou « …/t/5162 »), n° du sujet entre parenthèses.
@@ -459,7 +515,7 @@ function cimes_19_forum_preparer( $sujet, $connexion, $article = 0 ) {
 	}
 	return array(
 		'titre'      => cimes_19_forum_titre_avec_annee( $sujet['title'], $dates ),
-		'pseudo'     => sanitize_user( $message['username'] ?? '' ),
+		'pseudo'     => cimes_19_forum_pseudo( $sujet ),
 		'texte'      => $contenu,
 		'contenu'    => $contenu . "\n\n" . get_comment_delimited_block_content( 'core/paragraph', array(), "\n<p><a href=\"" . esc_url( $adresse ) . "\">Inscriptions et questions sur le forum FSGT →</a></p>\n" ),
 		'images'     => $blocs->images,
@@ -1152,7 +1208,7 @@ function cimes_19_forum_noter_resultat( $resultat ) {
 			get_option( 'admin_email' ),
 			'[Cimes 19] Les annonces du forum ne sont plus récupérées',
 			"Bonjour,\n\nDepuis le " . cimes_19_forum_date( $etat['erreur']['depuis'] ) . ', le site ' . home_url() . " n'arrive plus à lire les annonces de sorties du forum FSGT : " . $etat['erreur']['message']
-			. "\n\nLes nouvelles annonces ne deviennent plus des brouillons. Rien n'est perdu : elles seront récupérées dès que le problème sera réglé.\n\n"
+			. "\n\nLes nouvelles annonces concernées ne deviennent plus des brouillons. Rien n'est perdu : elles seront récupérées dès que le problème sera réglé.\n\n"
 			. 'Que faire : ' . cimes_19_forum_conseil( $etat['erreur']['cause'] ) . "\n\nCe message n'est envoyé qu'une fois. Tant que le problème dure, il est aussi affiché en haut de l'administration du site, avec un lien « Réessayer maintenant ».\n"
 		);
 	}
@@ -1163,7 +1219,7 @@ function cimes_19_forum_conseil( $cause ) {
 	$conseils = array(
 		'reglages'    => "remplir la connexion au forum dans le menu Discourse > Connection (adresse du forum, clé d'API, nom d'utilisateur), puis réessayer.",
 		'cle'         => "vérifier la clé dans le menu Discourse > Connection (« Connection Status »). Si elle a été supprimée ou a expiré sur le forum, en demander une nouvelle à un administrateur du forum et la recopier dans ce menu, puis réessayer.",
-		'introuvable' => 'vérifier que la catégorie Cimes 19 > Sorties > Annonces existe toujours sur le forum, avec le même numéro (35, dans l\'adresse de la catégorie) ; sinon changer CIMES_19_FORUM_CATEGORIE dans inc/annonces-forum.php de l\'extension Cimes 19.',
+		'introuvable' => 'vérifier que la catégorie citée ci-dessus existe toujours sur le forum (son numéro est à la fin de son adresse) ; sinon changer son numéro dans CIMES_19_FORUM_CATEGORIES, dans inc/annonces-forum.php de l\'extension Cimes 19.',
 		'injoignable' => "le forum est sans doute en panne ou en maintenance : rien à faire si cela ne dure pas. S'il marche dans le navigateur, vérifier la connexion dans le menu Discourse > Connection.",
 		'site'        => 'voir le message ci-dessus ; si la catégorie Sorties a été supprimée, la recréer avec l\'adresse « sortie ».',
 	);
@@ -1212,7 +1268,7 @@ add_action(
 			'error',
 			esc_html( ucfirst( $erreur['message'] ) ),
 			sprintf(
-				'<p>Depuis le %s (%d essai(s)), les nouvelles annonces ne deviennent plus des brouillons ; elles seront récupérées dès que le problème sera réglé.</p><p>Que faire : %s</p><p><a class="button" href="%s">Réessayer maintenant</a></p>',
+				'<p>Depuis le %s (%d essai(s)), les nouvelles annonces concernées ne deviennent plus des brouillons ; elles seront récupérées dès que le problème sera réglé.</p><p>Que faire : %s</p><p><a class="button" href="%s">Réessayer maintenant</a></p>',
 				esc_html( cimes_19_forum_date( $erreur['depuis'] ) ),
 				(int) $erreur['essais'],
 				esc_html( cimes_19_forum_conseil( $erreur['cause'] ) ),
