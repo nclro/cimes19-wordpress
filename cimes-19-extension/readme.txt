@@ -3,7 +3,7 @@ Contributors: nclro
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -94,6 +94,17 @@ Première installation, avec le thème d'avant l'extension : installer et active
 que ses mises à jour tant que ce thème est là), puis la nouvelle version du thème. Le site n'est ainsi jamais sans ces fonctions.
 
 == Changelog ==
+
+= 1.3.0 =
+* Annonces du forum : la catégorie Interclubs > Sorties ouvertes à tous les clubs est lue aussi. Une reprise d'une
+  annonce déjà importée (même auteur, mêmes dates dans le titre, par exemple « … - 1 place restante ») n'est pas
+  importée une 2e fois ; une catégorie illisible n'empêche pas d'importer les autres.
+* Nouvelle page Réglages > Cimes 19 (lien « Réglages » dans Extensions) : récupérer ou non les annonces du forum, à
+  quel intervalle (toutes les heures, deux fois par jour, une fois par jour) et dans quelles catégories ; passer ou
+  non les sorties terminées dans « On y était », et le délai pour une sortie sans date dans l'agenda. Sans réglage
+  enregistré, rien ne change.
+* Annonces réactivées après une pause : seules celles des 30 derniers jours sont importées, pas toutes celles de la
+  pause. Un forum injoignable est signalé dans l'administration 2 heures après le premier échec.
 
 = 1.2.0 =
 * Annonces de sorties du forum FSGT importées en brouillons : toutes les heures, chaque nouvelle annonce de la
