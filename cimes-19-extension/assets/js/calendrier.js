@@ -364,7 +364,9 @@
 			var lieu = LIEUX.filter( function ( l ) {
 				return l.motif.test( titre );
 			} )[ 0 ] || { nom: titre.split( /\s[-–]\s|\n/ )[ 0 ].slice( 0, 40 ), cle: '' };
-			var horaire = h ? h[ 1 ] + 'h' + ( +h[ 2 ] ? h[ 2 ] : '' ) + ' – ' + h[ 3 ] + 'h' + ( +h[ 4 ] ? h[ 4 ] : '' ) : heure;   // « 18h – 22h30 »
+			// la plage seule est remise en forme (« 18h00-22h30 » → « 18h – 22h30 ») ; une ligne qui dit autre chose
+			// (« 18h00 ou 18h30-22h30 », « 8h-18h (jour férié) ») est affichée telle qu'elle est écrite
+			var horaire = h && h[ 0 ] === heure ? h[ 1 ] + 'h' + ( +h[ 2 ] ? h[ 2 ] : '' ) + ' – ' + h[ 3 ] + 'h' + ( +h[ 4 ] ? h[ 4 ] : '' ) : heure;
 			// tiret avec un espace d'au moins un côté (« C19 - Voisins », « C19 -CAF ») ; pas dans « Saint-Denis »
 			var texteType = type.join( ' ' ).replace( /\s+[-–]\s*|\s*[-–]\s+/g, ' · ' ).replace( /\s+/g, ' ' );
 			return {
