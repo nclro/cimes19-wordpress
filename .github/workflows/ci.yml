@@ -10,6 +10,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Heure UTC partout : git archive écrit les dates des fichiers du zip à l'heure locale (zip refait à la main : CLAUDE.md).
+env:
+  TZ: UTC
+
 jobs:
   # Les contrôles de outils/verifier.sh, puis le zip de l'extension, téléchargeable depuis la page de chaque
   # exécution. Sur ubuntu-latest : ubuntu-slim n'a ni PHP ni Docker.
@@ -18,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: sh outils/verifier.sh
-      - run: git archive --format=zip --prefix=cimes-19-extension/ -o cimes-19-extension.zip HEAD:cimes-19-extension
+      - run: git archive --format=zip -o cimes-19-extension.zip HEAD cimes-19-extension
       - uses: actions/upload-artifact@v7
         with:
           path: cimes-19-extension.zip
@@ -75,5 +79,5 @@ jobs:
             exit 1
           fi
           { echo; grep -E '^Requires (at least|PHP): ' cimes-19-extension/readme.txt; } >> notes.md
-          git archive --format=zip --prefix=cimes-19-extension/ -o cimes-19-extension.zip HEAD:cimes-19-extension
+          git archive --format=zip -o cimes-19-extension.zip HEAD cimes-19-extension
           gh release create "$ETIQUETTE" cimes-19-extension.zip --title "$version" --notes-file notes.md
