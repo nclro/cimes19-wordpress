@@ -3,7 +3,7 @@ Contributors: nclro
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.3.0
+Stable tag: 1.4.0
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -102,6 +102,16 @@ Première installation, avec le thème d'avant l'extension : installer et active
 que ses mises à jour tant que ce thème est là), puis la nouvelle version du thème. Le site n'est ainsi jamais sans ces fonctions.
 
 == Changelog ==
+
+= 1.4.0 =
+* Bandeau d'information : un message « dernière minute » (fermeture exceptionnelle du mur…), réglé dans Réglages >
+  Cimes 19, avec un lien « En savoir plus » facultatif, une date de début facultative et une date de fin. Il s'affiche
+  sous le menu de toutes les pages jusqu'au soir du jour de fin, puis s'enlève tout seul. Le thème Cimes 19 1.2.0 le
+  met en forme.
+* Calendrier de la grimpe : les notes du tableur sont lues. Une note qui dit la salle fermée (« Fermé », « Annulé »,
+  « Mur indisponible »…) grise le créneau, sans référent ni lien « S'inscrire » ; une autre note s'affiche sous
+  l'horaire. Une fermeture datée, ou qui cite des jours, ne ferme que ces jours-là.
+* Calendrier : un horaire qui n'est pas une simple plage (« 18h00 ou 18h30-22h30 ») s'affiche tel qu'il est écrit.
 
 = 1.3.0 =
 * Annonces du forum : la catégorie Interclubs > Sorties ouvertes à tous les clubs est lue aussi. Une reprise d'une
