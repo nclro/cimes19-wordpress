@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Cimes 19
  * Plugin URI: https://github.com/nclro/cimes19-wordpress
- * Description: Ce que fait le site du club Cimes 19 (cimes19.fr), à côté du thème Cimes 19 qui porte son apparence : correctifs de l'agenda Event Post, pastilles de filtre d'Actus & sorties, sorties terminées, Calendrier de la grimpe, annonces du forum FSGT importées en brouillons.
+ * Description: Ce que fait le site du club Cimes 19 (cimes19.fr), à côté du thème Cimes 19 qui porte son apparence : correctifs de l'agenda Event Post, pastilles de filtre d'Actus & sorties, sorties terminées, Calendrier de la grimpe, annonces du forum FSGT importées en brouillons, bandeau d'information.
  * Version: 1.3.0
  * Requires at least: 6.7
  * Requires PHP: 7.4
@@ -51,15 +51,17 @@ add_action(
 		require __DIR__ . '/inc/sorties-terminees.php';
 		require __DIR__ . '/inc/calendrier.php';
 		require __DIR__ . '/inc/annonces-forum.php';
+		require __DIR__ . '/inc/bandeau.php';
 	}
 );
 
-// Extension désactivée : ses tâches planifiées (sorties terminées, annonces du forum) sont retirées (elles n'auraient plus
-// rien à lancer).
+// Extension désactivée : ses tâches planifiées (sorties terminées, annonces du forum, cache vidé pour le bandeau) sont
+// retirées (elles n'auraient plus rien à lancer).
 register_deactivation_hook(
 	__FILE__,
 	function () {
 		wp_clear_scheduled_hook( 'cimes_19_sorties_terminees' );
 		wp_clear_scheduled_hook( 'cimes_19_annonces_forum' );
+		wp_clear_scheduled_hook( 'cimes_19_bandeau_cache' );
 	}
 );

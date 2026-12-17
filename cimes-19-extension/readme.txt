@@ -13,8 +13,8 @@ Ce que fait le site du club Cimes 19 (cimes19.fr), à côté du thème Cimes 19 
 
 Extension du site du club Cimes 19 (cimes19.fr), faite pour lui seul : correctifs de l'agenda Event Post, pastilles
 de filtre d'Actus & sorties, sorties terminées, Calendrier de la grimpe, annonces du forum FSGT importées en
-brouillons. Le thème Cimes 19 (dépôt cimes19-wordpress-theme) porte l'apparence du site. Code source et versions :
-https://github.com/nclro/cimes19-wordpress
+brouillons, bandeau d'information. Le thème Cimes 19 (dépôt cimes19-wordpress-theme) porte l'apparence du site.
+Code source et versions : https://github.com/nclro/cimes19-wordpress
 
 == Où modifier quoi ==
 
@@ -45,13 +45,19 @@ calendrier) est dans le style.css du thème Cimes 19 : l'extension ne fait que l
   Activer ou non, intervalle, catégories du forum : Réglages > Cimes 19. Connexion au forum : réglages de WP
   Discourse (Discourse > Connection). Tâche planifiée « cimes_19_annonces_forum », visible et lançable à la main avec
   WP Crontrol ; en cas de problème, l'administration le signale, avec un lien « Réessayer maintenant ».
-* Réglages > Cimes 19 : inc/reglages.php. Annonces du forum (activer ou non, intervalle, catégories du forum) et
-  sorties terminées (activer ou non, délai pour une sortie sans date), gardés dans le réglage c19_reglages. Une tâche
-  désactivée est retirée ; un intervalle changé est pris dès l'enregistrement de la page. Annonces réactivées : reprise
-  aux annonces des 30 derniers jours, pas à toutes celles publiées pendant la pause.
+* Bandeau d'information (message « dernière minute » en haut de toutes les pages, juste sous le menu, par exemple
+  pour une fermeture exceptionnelle du mur) : inc/bandeau.php, mode d'emploi en tête. Message, lien « En savoir plus »
+  facultatif, date de début facultative et date de fin, obligatoire avec un message : Réglages > Cimes 19. Affiché
+  jusqu'au soir du jour de fin, puis enlevé tout seul. Style : thème, classe c19-alerte (style.css section 11).
+* Réglages > Cimes 19 : inc/reglages.php. Bandeau d'information, annonces du forum (activer ou non, intervalle,
+  catégories du forum) et sorties terminées (activer ou non, délai pour une sortie sans date), gardés dans le réglage
+  c19_reglages. Une tâche désactivée est retirée ; un intervalle changé est pris dès l'enregistrement de la page.
+  Annonces réactivées : reprise aux annonces des 30 derniers jours, pas à toutes celles publiées pendant la pause.
 * Cache : inc/cache.php. Le cache de WP Fastest Cache est vidé tout seul à l'enregistrement d'un menu (menu
   principal, pastilles) ou d'une composition (« Bandeau »…), et, CSS/JS minifiés compris, quand Quickdrawn le
-  demande (envoi ou suppression d'un mur, mise à jour de Quickdrawn).
+  demande (envoi ou suppression d'un mur, mise à jour de Quickdrawn). Bandeau d'information : vidé quand on
+  l'enregistre changé, et la nuit où il apparaît et celle où il s'enlève (tâches « cimes_19_bandeau_cache »,
+  inc/bandeau.php).
 * Mises à jour : inc/mises-a-jour.php. Chaque release du dépôt GitHub (« Update URI » de l'en-tête) est proposée
   dans Extensions, comme une mise à jour de WordPress.org ; le cache et les CSS/JS minifiés de WP Fastest Cache
   sont vidés après l'installation ou la mise à jour d'un thème ou de l'extension, même par téléversement.
@@ -59,9 +65,11 @@ calendrier) est dans le style.css du thème Cimes 19 : l'extension ne fait que l
 == Avec le thème ==
 
 L'extension et le thème ne s'appellent pas l'un l'autre : ils se retrouvent par des noms de classes (c19-filtres-actu,
-c19-filtres, c19-calendrier, c19-cal__…), que le thème place dans ses modèles et met en forme.
+c19-filtres, c19-calendrier, c19-cal__…, c19-alerte), que le thème place dans ses modèles et met en forme.
 * Sans le thème Cimes 19, les correctifs d'Event Post, les sorties terminées, le calendrier et les annonces du forum
-  marchent, sans mise en forme ; les pastilles n'apparaissent pas (pas de groupe c19-filtres-actu où les mettre).
+  marchent, sans mise en forme ; les pastilles n'apparaissent pas (pas de groupe c19-filtres-actu où les mettre) ; le
+  bandeau d'information n'apparaît qu'avec un thème à blocs dont l'en-tête est la partie « header » (Twenty
+  Twenty-Five, par exemple), sans mise en forme.
 * Sans l'extension, le thème affiche le site sans pastilles ni calendrier, avec les défauts d'Event Post, les
   sorties ne passent plus dans « On y était », et le cache n'est plus vidé à l'enregistrement d'un menu ou d'une
   composition (le vider à la main dans WP Fastest Cache) ; l'administration le signale.

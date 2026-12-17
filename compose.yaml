@@ -17,11 +17,12 @@ x-wordpress: &wordpress
     WORDPRESS_DEBUG: 1
     # Pas de tâches planifiées ni d'appels vers l'extérieur (forum, Jetpack, sauvegardes distantes…) depuis la copie,
     # sauf pour les mises à jour du thème et de l'extension depuis leurs releases GitHub (le zip d'une release est servi
-    # par *.githubusercontent.com) : WordPress n'interroge GitHub qu'après une réponse d'api.wordpress.org.
+    # par *.githubusercontent.com) : WordPress n'interroge GitHub qu'après une réponse d'api.wordpress.org ; et pour
+    # celles de WordPress, des autres extensions et des traductions (downloads.wordpress.org).
     WORDPRESS_CONFIG_EXTRA: |
       define( 'DISABLE_WP_CRON', true );
       define( 'WP_HTTP_BLOCK_EXTERNAL', true );
-      define( 'WP_ACCESSIBLE_HOSTS', 'api.wordpress.org,api.github.com,github.com,*.githubusercontent.com' );
+      define( 'WP_ACCESSIBLE_HOSTS', 'api.wordpress.org,downloads.wordpress.org,api.github.com,github.com,*.githubusercontent.com' );
       define( 'WP_ENVIRONMENT_TYPE', 'local' );
       define( 'WP_DEBUG_LOG', true );
       define( 'WP_DEBUG_DISPLAY', false );

@@ -23,9 +23,9 @@
  *    une carte grise « fermé », sans référent, inscrits ni lien « S'inscrire » ; une autre note est écrite sous
  *    l'horaire. Sur la ligne juste au-dessus des jours, seules les fermetures comptent (« FERMÉ À LA GRIMPE JUSQU'AU
  *    31 JUILLET ») ; les lignes plus haut, consignes générales et titres, sont ignorées. Une fermeture datée ne ferme
- *    que les jours qu'elle couvre. Une note fusionnée sur plusieurs
- *    créneaux (une journée, un mur, toute la semaine) vaut pour chacun d'eux : les cases fusionnées sont lues dans
- *    la vue « htmlview » de l'onglet (le CSV n'a le texte que dans la première).
+ *    que les jours qu'elle couvre. Une note fusionnée sur plusieurs créneaux (une journée, un mur, toute la semaine)
+ *    vaut pour chacun d'eux : les cases fusionnées sont lues dans la vue « htmlview » de l'onglet (le CSV n'a le
+ *    texte que dans la première).
  *    Les colonnes et lignes masquées dans le tableur sont ignorées (l'export CSV de Google les contient, la vue
  *    « htmlview » de l'onglet dit lesquelles sont visibles). Le tableur passe alors en bas, dans « Voir le calendrier
  *    complet ».
@@ -59,12 +59,14 @@
 	// FERME : il annonce souvent une fermeture à venir, écrite la semaine d'avant. Exemples de notes qui ferment et qui
 	// ne ferment pas : outils/tester-calendrier.js.
 	var FERME = /\bferme(e|es|s)?\b|\bannule(e|es|s)?\b|indisponib|pas de (grimpe|creneau|seance)|pas d.escalade/;
-	var PARTIEL = /ferme\w*( \w+)? (plus )?tot\b|en avance|(\ba|\bdes|avant|apres|vers|partir de|jusqu.a)\s+\d{1,2}\s*h|\bferme(e|es|s)? aux\b(?! vacances)|\bsi\b|\bs.il\b|sans (de )?referent|(solidaire|reunion|vestiaire|douche|tapis)\w* (est |sont )?(ferme|annule|indisponib)|pas de grimpe solidaire/;
+	var FERME_EN_TETE = new RegExp( '^\\W*(?:' + FERME.source + ')' );   // la note commence par la fermeture
+	var PARTIEL = /ferme\w*( \w+)? (plus )?tot\b|en avance|(\ba|\bdes|avant|apres|vers|partir de|jusqu.a)\s+\d{1,2}\s*(h|[:.]\d)|\bferme(e|es|s)? aux\b(?! vacances)|\bsi\b|\bs.il\b|sans (de )?referent|(solidaire|reunion|vestiaire|douche|tapis)\w* (est |sont )?(ferme|annule|indisponib)|pas de grimpe solidaire/;
 	// en millisecondes, pour toute la lecture (la liste des onglets, puis les deux autres adresses ensemble ; Google
 	// met parfois 5 s à répondre à une seule) : au-delà, Google est considéré comme muet (le tableur reste affiché)
 	var ATTENTE = 20000;
 	var UN_JOUR = 864e5;   // en millisecondes
-	var JOUR = /^\s*(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\b\D*(\d{1,2})?/i;
+	var JOURS = [ 'dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi' ];   // dans l'ordre de getDay()
+	var JOUR = new RegExp( '^\\s*(' + JOURS.join( '|' ) + ')\\b\\D*(\\d{1,2})?', 'i' );
 	var MOIS = [ 'jan', 'fev', 'mar', 'avr', 'mai', 'juin', 'juil', 'aou', 'sep', 'oct', 'nov', 'dec' ];
 
 	// ---------- Petits outils ----------
@@ -84,19 +86,48 @@
 	}
 	// La note ferme-t-elle le créneau de ce jour ? Une note datée (« jusqu'au 20/4 », « jusqu'au 1er novembre »,
 	// « du 19/10 au 01/11 », « du lundi 21 au mercredi 23 ») ne vaut que pour les jours qu'elle couvre, bornes
-	// comprises ; une note sans date, ou un créneau sans date (jour null), pour tout l'onglet.
+	// comprises ; de même pour les jours cités après « le » ou « les » (« le jeudi 24 », « les 24 et 25 »,
+	// « le dimanche », « les samedis et dimanches »). Une note sans date, ou un créneau sans date (jour null), vaut
+	// pour tout l'onglet. Une réserve n'importe où dans la phrase (« Fermé, réouverture à 20h ») en fait une simple
+	// note. Un point entre deux chiffres (« 18.30 ») ne coupe pas la phrase.
 	function fermeLe( note, jour ) {
 		var t = sansAccents( note );
-		var ferme = t.split( /[.!?;·\n]/ ).some( function ( phrase ) {
+		var ferme = t.split( /[!?;·\n]|\.(?!\d)/ ).some( function ( phrase ) {
 			return FERME.test( phrase ) && ! PARTIEL.test( phrase );
 		} );
 		if ( ! ferme || ! jour ) {
 			return ferme;
 		}
-		var date = '(?:\\s+(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche))?\\s+(\\d{1,2})(?:er)?\\b(?:\\s*/\\s*(\\d{1,2})|\\s+([a-z]{3,}))?';
+		var nomsJours = JOURS.join( '|' );
+		// jour, puis mois en chiffres ou en lettres ; « hors », « inclus » et « compris » ne sont pas pris pour un mois
+		var nombre = '\\s+(\\d{1,2})(?:er)?\\b(?:\\s*/\\s*(\\d{1,2})|\\s+(?!(?:hors|inclus|compris)\\b)([a-z]{3,}))?';
+		var date = '(?:\\s+(?:' + nomsJours + '))?' + nombre;
 		var debut = dateLue( t.match( new RegExp( '\\bdu' + date ) ), jour );
 		var fin = dateLue( t.match( new RegExp( '\\b(?:jusqu.)?au' + date ) ), jour );
-		return ! ( debut && jour < debut ) && ! ( fin && jour > fin );
+		if ( debut || fin ) {
+			return ! ( debut && jour < debut ) && ! ( fin && jour > fin );
+		}
+		// jours cités : une date (pas si le nombre est suivi d'un autre mot qu'un mois : « les 2 prochaines semaines »),
+		// ou un jour de la semaine ; « et » ne compte qu'après un premier jour cité (« les 24 et 25 », pas « fermé lundi
+		// et mardi »)
+		var cites = [];
+		var motif = new RegExp( '\\b(les?|et)(?:\\s+(' + nomsJours + ')s?\\b)?(?:' + nombre + ')?', 'g' );
+		var r;
+		while ( ( r = motif.exec( t ) ) ) {
+			if ( 'et' === r[ 1 ] && ! cites.length ) {
+				continue;
+			}
+			var d = r[ 3 ] && dateLue( r.slice( 2 ), jour );   // jour, mois en chiffres, mois en lettres : comme pour « du »
+			if ( d ) {
+				cites.push( d.toDateString() );
+			} else if ( r[ 2 ] ) {
+				cites.push( r[ 2 ] );
+			}
+		}
+		if ( ! cites.length ) {
+			return true;
+		}
+		return cites.indexOf( jour.toDateString() ) >= 0 || cites.indexOf( JOURS[ jour.getDay() ] ) >= 0;
 	}
 	// Date trouvée par fermeLe : le jour, et le mois écrit en chiffres ou en lettres ; sans mois écrit, celui qui
 	// met la date au plus près du créneau (« du 30 au 2 » sur la semaine du 30 novembre), et l'année de même
@@ -284,8 +315,9 @@
 	// couvre la colonne j de la ligne i (col : sa première colonne visible ; texte : le sien dans la vue, pour une case
 	// qui commence dans une colonne masquée, vide dans le CSV). Cette vue n'a pas les colonnes et lignes masquées :
 	// ses cases sont rangées sur les colonnes visibles, et une case fusionnée sur plusieurs lignes (rowspan) est
-	// absente des lignes du dessous, où son texte n'est pas répété. Si une ligne ne couvre pas exactement les colonnes visibles (vue changée par
-	// Google), aucune fusion n'est lue : mieux vaut une note sur un seul créneau que des noms sous le mauvais.
+	// absente des lignes du dessous, où son texte n'est pas répété. Si une ligne ne couvre pas exactement les colonnes
+	// visibles (vue changée par Google), aucune fusion n'est lue : mieux vaut une note sur un seul créneau que des noms
+	// sous le mauvais.
 	function lireFusions( html, gid, visibles ) {
 		var cols = Object.keys( visibles.colonnes ).map( Number ).sort( function ( a, b ) {
 			return a - b;
@@ -410,11 +442,13 @@
 		var lignesNotes = [];
 		for ( i = iJours + 2; i < lignes.length; i++ ) {
 			var etiquette = sansAccents( lignes[ i ].slice( 0, premiere ).join( ' ' ) ).trim();
+			// note fusionnée depuis la 1re colonne sur les jours : son texte est à la place de l'étiquette
+			var fusionDepuisEtiquette = fusions[ i ] && fusions[ i ][ premiere ] && fusions[ i ][ premiere ].col < premiere;
 			if ( /^referent/.test( etiquette ) ) {
 				referents.push( i );
 			} else if ( /^grimpeu/.test( etiquette ) ) {
 				grimpeurs.push( i );
-			} else if ( ! etiquette && ! referents.length && ! grimpeurs.length ) {
+			} else if ( ( ! etiquette || fusionDepuisEtiquette ) && ! referents.length && ! grimpeurs.length ) {
 				lignesNotes.push( i );
 			}
 		}
@@ -432,7 +466,7 @@
 				var textes = [];
 				for ( var c = j; c < finCol; c++ ) {
 					var fusion = fusions[ i ] && fusions[ i ][ c ];
-					var texte = ( lignes[ i ][ fusion ? fusion.col : c ] || ( fusion ? fusion.texte : '' ) ).trim();
+					var texte = ( fusion ? lignes[ i ][ fusion.col ] || fusion.texte : lignes[ i ][ c ] || '' ).trim();
 					if ( texte && textes.indexOf( texte ) < 0 ) {
 						textes.push( texte );
 					}
@@ -468,7 +502,13 @@
 				return fermeLe( note, date );
 			}
 			var auDessus = iJours > 1 ? cases( iJours - 1 ) : '';
-			var notes = ( fermeCeJour( auDessus ) ? [ auDessus ] : [] ).concat( lignesNotes.map( cases ).filter( Boolean ) );
+			// « Fermé » écrit à la place du référent (cases du créneau fusionnées, par exemple) : une note, pas un nom ;
+			// seulement si la case commence par la fermeture (« Julie, annulé » reste un référent)
+			var nomsReferents = referents.map( cases ).filter( Boolean );
+			var fermetures = nomsReferents.filter( function ( texte ) {
+				return FERME_EN_TETE.test( sansAccents( texte ) );
+			} );
+			var notes = ( fermeCeJour( auDessus ) ? [ auDessus ] : [] ).concat( lignesNotes.map( cases ).filter( Boolean ), fermetures );
 			var titre = aGauche( titres, j, premiere );
 			var lieu = LIEUX.filter( function ( l ) {
 				return l.motif.test( titre );
@@ -488,7 +528,9 @@
 				type: horaire ? texteType : '',
 				debut: debut,
 				fin: fin,
-				referents: referents.map( cases ).filter( Boolean ),
+				referents: nomsReferents.filter( function ( texte ) {
+					return fermetures.indexOf( texte ) < 0;
+				} ),
 				inscrits: grimpeurs.map( cases ).filter( Boolean ),
 				notes: notes,
 				ferme: notes.some( fermeCeJour ),
@@ -519,9 +561,9 @@
 		return span;
 	}
 
-	// sous Node, sans page : seulement la fonction essayée par outils/tester-calendrier.js
+	// sous Node, sans page : seulement les fonctions essayées par outils/tester-calendrier.js
 	if ( typeof document === 'undefined' ) {
-		module.exports = { fermeLe: fermeLe };
+		module.exports = { fermeLe: fermeLe, lireCreneaux: lireCreneaux };
 		return;
 	}
 

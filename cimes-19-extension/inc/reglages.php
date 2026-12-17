@@ -5,6 +5,7 @@
  *   catégories du forum (numéro à la fin de l'adresse de la catégorie).
  * - Sorties terminées (inc/sorties-terminees.php) : les passer ou non dans « On y était », et le délai pour une sortie
  *   sans date dans l'agenda.
+ * - Bandeau d'information (inc/bandeau.php) : message en haut de toutes les pages, lien facultatif, dates d'affichage.
  *
  * Tout est gardé dans le réglage « c19_reglages ». Avant le premier enregistrement de la page, ce sont les valeurs de
  * CIMES_19_REGLAGES, celles d'avant cette page. Une tâche planifiée désactivée est retirée à la visite suivante du site,
@@ -19,6 +20,7 @@ const CIMES_19_REGLAGES    = array(
 	'forum_categories' => array( 35, 53 ),   // Cimes 19 > Sorties > Annonces, Interclubs > Sorties ouvertes à tous les clubs
 	'sorties_actif'    => true,
 	'sorties_mois'     => 6,
+	'bandeau'          => array( 'message' => '', 'lien' => '', 'debut' => '', 'fin' => '' ),   // dates AAAA-MM-JJ
 );
 const CIMES_19_INTERVALLES = array( 'hourly', 'twicedaily', 'daily' );   // intervalles de WordPress proposés
 
@@ -64,6 +66,46 @@ function cimes_19_reglages_verifier( $saisie ) {
 		$reglages['sorties_mois'] = cimes_19_reglage( 'sorties_mois' );
 		add_settings_error( 'c19_reglages', 'sorties_mois', 'Sorties sans date : écrire un nombre de mois entre 1 et 24. Le délai précédent est gardé.' );
 	}
+	// Bandeau refusé en entier, l'ancien gardé : un nouveau message ne doit jamais s'afficher aux dates de l'ancien.
+	$champ       = function ( $cle ) use ( $saisie ) {
+		$valeur = $saisie['bandeau'][ $cle ] ?? '';
+		return is_string( $valeur ) ? trim( $valeur ) : '';
+	};
+	$bandeau     = array(
+		'message' => sanitize_text_field( $champ( 'message' ) ),
+		// lettres accentuées encodées (%C3%A0…), comme le navigateur les envoie : sinon l'adresse serait refusée
+		'lien'    => preg_replace_callback(
+			'/[^\x21-\x7e]+/',
+			function ( $m ) {
+				return rawurlencode( $m[0] );
+			},
+			$champ( 'lien' )
+		),
+		'debut'   => $champ( 'debut' ),
+		'fin'     => $champ( 'fin' ),
+	);
+	$date_valide = function ( $date ) {   // vide, ou AAAA-MM-JJ qui existe au calendrier
+		return '' === $date || ( preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $date, $p ) && checkdate( $p[2], $p[3], $p[1] ) );
+	};
+	$probleme    = '';
+	if ( '' !== $bandeau['lien'] && ! ( preg_match( '#^https?://#', $bandeau['lien'] ) && filter_var( $bandeau['lien'], FILTER_VALIDATE_URL ) ) ) {
+		$probleme = 'le lien doit être une adresse complète, commençant par https://';
+	} elseif ( ! $date_valide( $bandeau['debut'] ) || ! $date_valide( $bandeau['fin'] ) ) {
+		$probleme = 'écrire les dates sous la forme AAAA-MM-JJ';
+	} elseif ( '' !== $bandeau['fin'] && $bandeau['fin'] < $bandeau['debut'] ) {
+		$probleme = 'la date de fin est avant la date de début';
+	} elseif ( '' !== $bandeau['message'] && '' === $bandeau['fin'] ) {
+		$probleme = "donner une date de fin, pour que le bandeau s'enlève tout seul";
+	} elseif ( '' !== $bandeau['message'] && $bandeau['fin'] < wp_date( 'Y-m-d' ) && cimes_19_reglage( 'bandeau' ) !== $bandeau ) {
+		// un bandeau terminé, enregistré de nouveau sans changement avec le reste de la page, n'est pas refusé
+		$probleme = 'la date de fin est déjà passée : le bandeau ne s\'afficherait pas';
+	}
+	if ( $probleme ) {
+		$reglages['bandeau'] = cimes_19_reglage( 'bandeau' );
+		add_settings_error( 'c19_reglages', 'bandeau', "Bandeau d'information : $probleme. L'ancien bandeau est gardé." );
+	} else {
+		$reglages['bandeau'] = $bandeau;
+	}
 	return $reglages;
 }
 
@@ -85,11 +127,45 @@ add_action(
 // cimes_19_reglages_verifier.
 function cimes_19_reglages_page() {
 	$horaires = wp_get_schedules();
+	$bandeau  = cimes_19_reglage( 'bandeau' );
 	?>
 	<div class="wrap">
 		<h1>Cimes 19</h1>
 		<form method="post" action="options.php">
 			<?php settings_fields( 'cimes-19' ); ?>
+
+			<h2>Bandeau d'information</h2>
+			<p>Un message en haut de toutes les pages du site, par exemple pour une fermeture exceptionnelle du mur. Il s'affiche du jour de début jusqu'au soir du jour de fin, puis s'enlève tout seul. Pour l'enlever plus tôt : vider le message.</p>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row"><label for="c19-bandeau-message">Message</label></th>
+					<td>
+						<input type="text" id="c19-bandeau-message" class="large-text" name="c19_reglages[bandeau][message]" value="<?php echo esc_attr( $bandeau['message'] ); ?>">
+						<p class="description">Une ligne de texte, par exemple « Ladoumègue fermé du 22 au 28 décembre ». Vide : pas de bandeau.</p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="c19-bandeau-lien">Lien « En savoir plus »</label></th>
+					<td>
+						<input type="url" id="c19-bandeau-lien" class="large-text" name="c19_reglages[bandeau][lien]" value="<?php echo esc_attr( $bandeau['lien'] ); ?>" placeholder="https://">
+						<p class="description">Facultatif : adresse complète d'une page qui en dit plus (copiée de la barre d'adresse du navigateur).</p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="c19-bandeau-debut">Date de début</label></th>
+					<td>
+						<input type="date" id="c19-bandeau-debut" name="c19_reglages[bandeau][debut]" value="<?php echo esc_attr( $bandeau['debut'] ); ?>">
+						<p class="description">Facultative : premier jour d'affichage. Sans date, le bandeau s'affiche dès l'enregistrement ; avec une date, il apparaît dans la nuit, parfois quelques heures après minuit (les pages gardées en cache sont renouvelées à la première visite qui suit).</p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="c19-bandeau-fin">Date de fin</label></th>
+					<td>
+						<input type="date" id="c19-bandeau-fin" name="c19_reglages[bandeau][fin]" value="<?php echo esc_attr( $bandeau['fin'] ); ?>">
+						<p class="description">Obligatoire avec un message : dernier jour d'affichage. Le bandeau s'enlève dans la nuit qui suit, parfois quelques heures après minuit.</p>
+					</td>
+				</tr>
+			</table>
 
 			<h2>Annonces du forum FSGT</h2>
 			<p>Les nouvelles annonces de sorties du forum deviennent des articles brouillons de « Sorties », à relire puis publier. Connexion au forum : menu Discourse &gt; Connection.</p>
