@@ -18,6 +18,14 @@
  *    - juste en dessous, la ligne des créneaux (« C19 - Voisins » et, à la ligne, l'horaire « 12h-13h30 ») ;
  *    - dans la 1re colonne, des lignes « Référent.e … » et « Grimpeur.euse … » ;
  *    - dans la 1re ligne, au-dessus de chaque partie, un titre qui donne le lieu (voir LIEUX ci-dessous).
+ *    Les lignes sans étiquette entre les créneaux et les référents (en bleu ciel dans le tableur) sont des notes :
+ *    « Fermé », « Fermé pour travaux », « Démontage du mur… ». Une note qui dit que la salle est fermée (FERME) fait
+ *    une carte grise « fermé », sans référent, inscrits ni lien « S'inscrire » ; une autre note est écrite sous
+ *    l'horaire. Sur la ligne juste au-dessus des jours, seules les fermetures comptent (« FERMÉ À LA GRIMPE JUSQU'AU
+ *    31 JUILLET ») ; les lignes plus haut, consignes générales et titres, sont ignorées. Une fermeture datée ne ferme
+ *    que les jours qu'elle couvre. Une note fusionnée sur plusieurs
+ *    créneaux (une journée, un mur, toute la semaine) vaut pour chacun d'eux : les cases fusionnées sont lues dans
+ *    la vue « htmlview » de l'onglet (le CSV n'a le texte que dans la première).
  *    Les colonnes et lignes masquées dans le tableur sont ignorées (l'export CSV de Google les contient, la vue
  *    « htmlview » de l'onglet dit lesquelles sont visibles). Le tableur passe alors en bas, dans « Voir le calendrier
  *    complet ».
@@ -46,6 +54,12 @@
 	// Mots mis en avant dans le type du créneau (« C19 · Voisins »), majuscules ou non : [ 'voisins', 'caf' ]…
 	// (en gras, dans une pastille cerclée : style.css section 9)
 	var EN_GRAS = [ 'voisins' ];
+	// Note qui ferme le créneau : une de ses phrases, lue sans accents ni majuscules, a un mot de FERME et aucun de
+	// PARTIEL (fermeture partielle ou sous condition, ou qui ne parle pas de la salle). « Fermeture… » n'est pas dans
+	// FERME : il annonce souvent une fermeture à venir, écrite la semaine d'avant. Exemples de notes qui ferment et qui
+	// ne ferment pas : outils/tester-calendrier.js.
+	var FERME = /\bferme(e|es|s)?\b|\bannule(e|es|s)?\b|indisponib|pas de (grimpe|creneau|seance)|pas d.escalade/;
+	var PARTIEL = /ferme\w*( \w+)? (plus )?tot\b|en avance|(\ba|\bdes|avant|apres|vers|partir de|jusqu.a)\s+\d{1,2}\s*h|\bferme(e|es|s)? aux\b(?! vacances)|\bsi\b|\bs.il\b|sans (de )?referent|(solidaire|reunion|vestiaire|douche|tapis)\w* (est |sont )?(ferme|annule|indisponib)|pas de grimpe solidaire/;
 	// en millisecondes, pour toute la lecture (la liste des onglets, puis les deux autres adresses ensemble ; Google
 	// met parfois 5 s à répondre à une seule) : au-delà, Google est considéré comme muet (le tableur reste affiché)
 	var ATTENTE = 20000;
@@ -67,6 +81,41 @@
 	}
 	function sansAccents( texte ) {
 		return String( texte ).normalize( 'NFD' ).replace( /[\u0300-\u036f]/g, '' ).toLowerCase();
+	}
+	// La note ferme-t-elle le créneau de ce jour ? Une note datée (« jusqu'au 20/4 », « jusqu'au 1er novembre »,
+	// « du 19/10 au 01/11 », « du lundi 21 au mercredi 23 ») ne vaut que pour les jours qu'elle couvre, bornes
+	// comprises ; une note sans date, ou un créneau sans date (jour null), pour tout l'onglet.
+	function fermeLe( note, jour ) {
+		var t = sansAccents( note );
+		var ferme = t.split( /[.!?;·\n]/ ).some( function ( phrase ) {
+			return FERME.test( phrase ) && ! PARTIEL.test( phrase );
+		} );
+		if ( ! ferme || ! jour ) {
+			return ferme;
+		}
+		var date = '(?:\\s+(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche))?\\s+(\\d{1,2})(?:er)?\\b(?:\\s*/\\s*(\\d{1,2})|\\s+([a-z]{3,}))?';
+		var debut = dateLue( t.match( new RegExp( '\\bdu' + date ) ), jour );
+		var fin = dateLue( t.match( new RegExp( '\\b(?:jusqu.)?au' + date ) ), jour );
+		return ! ( debut && jour < debut ) && ! ( fin && jour > fin );
+	}
+	// Date trouvée par fermeLe : le jour, et le mois écrit en chiffres ou en lettres ; sans mois écrit, celui qui
+	// met la date au plus près du créneau (« du 30 au 2 » sur la semaine du 30 novembre), et l'année de même
+	// (« jusqu'au 2/1 » écrit fin décembre). Pas de date si le mot qui suit n'est pas un mois (« au 1er étage »), ni
+	// pour un mois impossible (« 19/13 »).
+	function dateLue( r, jour ) {
+		if ( ! r ) {
+			return null;
+		}
+		var m = r[ 2 ] ? r[ 2 ] - 1 : r[ 3 ] ? mois( r[ 3 ] ) : jour.getMonth();
+		if ( m < 0 || m > 11 ) {
+			return null;
+		}
+		var pas = r[ 2 ] || r[ 3 ] ? 12 : 1;
+		return [ -pas, 0, pas ].map( function ( e ) {
+			return new Date( jour.getFullYear(), m + e, +r[ 1 ] );
+		} ).sort( function ( a, b ) {
+			return Math.abs( a - jour ) - Math.abs( b - jour );
+		} )[ 0 ];
 	}
 	function plusJours( date, n ) {
 		return new Date( date.getFullYear(), date.getMonth(), date.getDate() + n );
@@ -231,6 +280,51 @@
 			} );
 		} );
 	}
+	// Cases fusionnées d'un onglet, d'après sa vue « htmlview » : fusions[ i ][ j ] = { col, texte } de la case qui
+	// couvre la colonne j de la ligne i (col : sa première colonne visible ; texte : le sien dans la vue, pour une case
+	// qui commence dans une colonne masquée, vide dans le CSV). Cette vue n'a pas les colonnes et lignes masquées :
+	// ses cases sont rangées sur les colonnes visibles, et une case fusionnée sur plusieurs lignes (rowspan) est
+	// absente des lignes du dessous, où son texte n'est pas répété. Si une ligne ne couvre pas exactement les colonnes visibles (vue changée par
+	// Google), aucune fusion n'est lue : mieux vaut une note sur un seul créneau que des noms sous le mauvais.
+	function lireFusions( html, gid, visibles ) {
+		var cols = Object.keys( visibles.colonnes ).map( Number ).sort( function ( a, b ) {
+			return a - b;
+		} );
+		var fusions = {};
+		var prises = [];   // prises[ k ][ p ] : case venue d'au-dessus à la place p de la k-ième ligne visible
+		var juste = true;
+		var doc = new DOMParser().parseFromString( html, 'text/html' );
+		doc.querySelectorAll( 'th[id^="' + gid + 'R"]' ).forEach( function ( th, k ) {
+			var ligne = [];
+			fusions[ th.id.slice( gid.length + 1 ) ] = ligne;
+			var dessus = prises[ k ] || [];
+			var p = 0;
+			function venuesDuDessus() {
+				for ( ; p in dessus; p++ ) {
+					ligne[ cols[ p ] ] = dessus[ p ];
+				}
+			}
+			th.parentNode.querySelectorAll( 'td:not([class*="freezebar"])' ).forEach( function ( td ) {
+				venuesDuDessus();
+				var fusion = { col: cols[ p ], texte: td.textContent };
+				var dessous = { col: cols[ p ], texte: '' };
+				for ( var n = 0; n < td.colSpan; n++ ) {
+					ligne[ cols[ p + n ] ] = fusion;
+					for ( var m = 1; m < td.rowSpan; m++ ) {
+						prises[ k + m ] = prises[ k + m ] || [];
+						prises[ k + m ][ p + n ] = dessous;
+					}
+				}
+				p += td.colSpan;
+			} );
+			venuesDuDessus();
+			juste = juste && p === cols.length;
+		} );
+		if ( ! juste ) {
+			console.warn( 'Calendrier de la grimpe : cases fusionnées non lues (vue du tableur inattendue).' );
+		}
+		return juste ? fusions : {};
+	}
 
 	// Tableau de lignes de cases, d'après le CSV donné par Google (cases entre guillemets, retours à la ligne permis).
 	function lireCsv( texte ) {
@@ -283,8 +377,8 @@
 		return '';
 	}
 
-	// Créneaux de l'onglet, ou null si sa disposition n'est pas reconnue.
-	function lireCreneaux( lignes, semaine, aujourdhui ) {
+	// Créneaux de l'onglet, ou null si sa disposition n'est pas reconnue. fusions : voir lireFusions.
+	function lireCreneaux( lignes, fusions, semaine, aujourdhui ) {
 		var iJours = -1;
 		var premiere = -1;
 		for ( var i = 0; i < Math.min( lignes.length, 20 ) && iJours < 0; i++ ) {
@@ -313,12 +407,15 @@
 		// rôle de chaque ligne, d'après son étiquette (les colonnes avant celle du premier jour)
 		var referents = [];
 		var grimpeurs = [];
+		var lignesNotes = [];
 		for ( i = iJours + 2; i < lignes.length; i++ ) {
 			var etiquette = sansAccents( lignes[ i ].slice( 0, premiere ).join( ' ' ) ).trim();
 			if ( /^referent/.test( etiquette ) ) {
 				referents.push( i );
 			} else if ( /^grimpeu/.test( etiquette ) ) {
 				grimpeurs.push( i );
+			} else if ( ! etiquette && ! referents.length && ! grimpeurs.length ) {
+				lignesNotes.push( i );
 			}
 		}
 		if ( ! cols.length || ! grimpeurs.length ) {
@@ -330,10 +427,17 @@
 		return cols.map( function ( j, k ) {
 			// un créneau occupe ses colonnes jusqu'au créneau suivant (2 colonnes fusionnées en général)
 			var finCol = k + 1 < cols.length ? cols[ k + 1 ] : j + ( k ? j - cols[ k - 1 ] : 2 );
+			// textes de la ligne i dans les colonnes du créneau, dont celui d'une case fusionnée venue de plus à gauche
 			function cases( i ) {
-				return lignes[ i ].slice( j, finCol ).map( function ( c ) {
-					return c.trim();
-				} ).filter( Boolean ).join( ' · ' );
+				var textes = [];
+				for ( var c = j; c < finCol; c++ ) {
+					var fusion = fusions[ i ] && fusions[ i ][ c ];
+					var texte = ( lignes[ i ][ fusion ? fusion.col : c ] || ( fusion ? fusion.texte : '' ) ).trim();
+					if ( texte && textes.indexOf( texte ) < 0 ) {
+						textes.push( texte );
+					}
+				}
+				return textes.join( ' · ' );
 			}
 			// en-tête du créneau : l'horaire (la ligne avec « 12h ») et le reste (« C19 - Voisins »)
 			var heure = '';
@@ -360,6 +464,11 @@
 				var d = plusJours( semaine.debut, n );
 				date = d.getDate() === +r[ 2 ] ? d : null;
 			}
+			function fermeCeJour( note ) {
+				return fermeLe( note, date );
+			}
+			var auDessus = iJours > 1 ? cases( iJours - 1 ) : '';
+			var notes = ( fermeCeJour( auDessus ) ? [ auDessus ] : [] ).concat( lignesNotes.map( cases ).filter( Boolean ) );
 			var titre = aGauche( titres, j, premiere );
 			var lieu = LIEUX.filter( function ( l ) {
 				return l.motif.test( titre );
@@ -381,6 +490,8 @@
 				fin: fin,
 				referents: referents.map( cases ).filter( Boolean ),
 				inscrits: grimpeurs.map( cases ).filter( Boolean ),
+				notes: notes,
+				ferme: notes.some( fermeCeJour ),
 				// lien « S'inscrire » : la case du jour, au-dessus du créneau ; le tableur s'ouvre en montrant, à partir
 				// de cette ligne, le jour, les créneaux, les référents et les inscrits (une case plus bas mettrait la case
 				// en haut à gauche de l'écran, sans ces en-têtes)
@@ -406,6 +517,12 @@
 			span.append( i % 2 ? el( 'strong', '', morceau ) : morceau );
 		} );
 		return span;
+	}
+
+	// sous Node, sans page : seulement la fonction essayée par outils/tester-calendrier.js
+	if ( typeof document === 'undefined' ) {
+		module.exports = { fermeLe: fermeLe };
+		return;
 	}
 
 	document.querySelectorAll( '.c19-calendrier' ).forEach( function ( groupe ) {
@@ -476,7 +593,7 @@
 				if ( ! visibles ) {
 					throw repli( 'Les colonnes masquées n\'ont pas pu être lues chez Google' );
 				}
-				var creneaux = lireCreneaux( sansMasquees( lireCsv( lu[ 0 ] ), visibles ), s.debut ? s : null, aujourdhui );
+				var creneaux = lireCreneaux( sansMasquees( lireCsv( lu[ 0 ] ), visibles ), lireFusions( lu[ 1 ], s.gid, visibles ), s.debut ? s : null, aujourdhui );
 				if ( ! creneaux ) {
 					throw repli( 'Présentation de l\'onglet non reconnue' );
 				}
@@ -594,9 +711,10 @@
 
 		// fini : créneau d'aujourd'hui déjà terminé ; passe : créneau d'un jour passé. Ni l'un ni l'autre n'a de lien
 		// « S'inscrire » ; un jour passé dit « Pas de référent » et « Pas d'inscrits » (sans « encore » ni « pour l'instant »).
+		// Un créneau fermé n'a que sa note, en gris (la couleur d'une carte sans état : style.css du thème, section 9).
 		function carte( c, s, fini, passe ) {
 			var ouvert = c.referents.length > 0;
-			var li = el( 'li', 'c19-cal__creneau c19-cal__creneau--' + ( ouvert ? 'ouvert' : 'attente' ) );
+			var li = el( 'li', 'c19-cal__creneau c19-cal__creneau--' + ( c.ferme ? 'ferme' : ouvert ? 'ouvert' : 'attente' ) );
 			li.classList.toggle( 'c19-cal__creneau--fini', fini );
 			var haut = el( 'p', 'c19-cal__haut' );
 			haut.append( el( 'span', 'c19-cal__heure', c.heure ) );
@@ -605,6 +723,18 @@
 			}
 			if ( fini ) {
 				haut.append( ' ', el( 'span', 'c19-cal__type', '(terminé)' ) );
+			}
+			li.append( haut );
+			if ( c.ferme ) {
+				var raison = el( 'p', 'c19-cal__referent' );
+				raison.append( el( 'strong', '', c.notes.join( ' · ' ) ) );
+				li.append( raison );
+				return li;
+			}
+			if ( c.notes.length ) {
+				var note = el( 'p', 'c19-cal__note' );
+				note.append( el( 'span', 'c19-cal__type', c.notes.join( ' · ' ) ) );
+				li.append( note );
 			}
 			var referent = el( 'p', 'c19-cal__referent' );
 			if ( ouvert ) {
@@ -619,7 +749,7 @@
 			} else {
 				inscrits.append( el( 'strong', '', passe ? 'Pas d\'inscrits' : 'Pas d\'inscrits pour l\'instant' ) );
 			}
-			li.append( haut, referent, inscrits );
+			li.append( referent, inscrits );
 			if ( ! fini && ! passe && s.gid ) {
 				var a = el( 'a', 'c19-cal__inscrire', 'S\'inscrire' );
 				a.href = base + '/edit#gid=' + s.gid + '&range=' + c.cellule;
