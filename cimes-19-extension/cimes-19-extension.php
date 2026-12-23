@@ -3,7 +3,7 @@
  * Plugin Name: Cimes 19
  * Plugin URI: https://github.com/nclro/cimes19-wordpress
  * Description: Ce que fait le site du club Cimes 19 (cimes19.fr), à côté du thème Cimes 19 qui porte son apparence : correctifs de l'agenda Event Post, pastilles de filtre d'Actus & sorties, sorties terminées, Calendrier de la grimpe, annonces du forum FSGT importées en brouillons, bandeau d'information.
- * Version: 1.4.0
+ * Version: 1.5.0
  * Requires at least: 6.7
  * Requires PHP: 7.4
  * Author: nclro

@@ -3,7 +3,7 @@ Contributors: nclro
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.4.0
+Stable tag: 1.5.0
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -108,6 +108,15 @@ Première installation, avec le thème d'avant l'extension : installer et active
 que ses mises à jour tant que ce thème est là), puis la nouvelle version du thème. Le site n'est ainsi jamais sans ces fonctions.
 
 == Changelog ==
+
+= 1.5.0 =
+* Journal : Réglages > Cimes 19 > « Voir le journal » (lien « Journal » dans Extensions) montre ce que l'extension a
+  fait toute seule (sorties passées dans « On y était », annonces du forum importées ou sautées, bandeau affiché ou
+  enlevé) et ce qui a échoué : connexion au forum, images pas copiées, calendrier de la grimpe illisible chez un
+  visiteur, mises à jour introuvables sur GitHub. Les 200 dernières lignes sont gardées, sans rien sur les visiteurs.
+* Annonces du forum : l'avertissement et le courriel d'alerte disent quelle annonce pose problème.
+* Sorties terminées : une sortie que la base refuse d'ajouter à « On y était » reste dans « Sorties » et est retentée
+  la nuit suivante, au lieu de perdre sa catégorie.
 
 = 1.4.0 =
 * Bandeau d'information : un message « dernière minute » (fermeture exceptionnelle du mur…), réglé dans Réglages >
