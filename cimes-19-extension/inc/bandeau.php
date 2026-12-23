@@ -80,4 +80,12 @@ function cimes_19_bandeau_remettre_taches() {
 add_action( 'update_option_c19_reglages', 'cimes_19_bandeau_enregistre' );
 add_action( 'add_option_c19_reglages', 'cimes_19_bandeau_enregistre' );
 add_action( 'init', 'cimes_19_bandeau_remettre_taches' );
-add_action( 'cimes_19_bandeau_cache', 'cimes_19_vider_cache' );
+add_action(
+	'cimes_19_bandeau_cache',
+	function () {
+		cimes_19_vider_cache();   // inc/cache.php
+		$bandeau = cimes_19_reglage( 'bandeau' );
+		$etat    = cimes_19_bandeau_visible( $bandeau, wp_date( 'Y-m-d' ) ) ? 'est maintenant affiché' : "n'est plus affiché";
+		cimes_19_extension_noter( 'info', "Bandeau d'information", "Le bandeau « $bandeau[message] » $etat (cache vidé)." );
+	}
+);

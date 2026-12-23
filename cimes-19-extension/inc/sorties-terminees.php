@@ -15,13 +15,15 @@
  *
  * Chaque article n'est déplacé qu'une fois (champ caché « _c19_sortie_terminee », qui garde la date du déplacement) :
  * si on lui remet la catégorie « Sorties » à la main, il la garde. Le cache de WP Fastest Cache est vidé après
- * un déplacement. La date de modification de l'article ne change pas.
+ * un déplacement. La date de modification de l'article ne change pas. Chaque déplacement est noté dans le journal
+ * (Réglages > Cimes 19 > « Voir le journal »).
  *
  * La vérification est une tâche planifiée de WordPress (WP-Cron), « cimes_19_sorties_terminees », chaque jour vers
  * 0 h 05. Elle part à la première visite qui fait travailler WordPress (administration, page pas encore en cache…) :
  * le déplacement peut donc avoir lieu quelques heures plus tard. L'extension WP Crontrol permet de voir la tâche et
- * de la lancer à la main. Si une des deux catégories change d'adresse, la tâche ne fait plus rien. Elle est retirée
- * quand l'extension est désactivée (cimes-19-extension.php), ou quand le passage est désactivé dans Réglages > Cimes 19.
+ * de la lancer à la main. Si une des deux catégories change d'adresse, la tâche ne fait plus rien, et le journal le
+ * dit. Elle est retirée quand l'extension est désactivée (cimes-19-extension.php), ou quand le passage est désactivé
+ * dans Réglages > Cimes 19.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -30,11 +32,13 @@ function cimes_19_deplacer_sorties_terminees() {
 	$sorties    = get_category_by_slug( 'sortie' );
 	$on_y_etait = get_category_by_slug( 'on-y-etait' );
 	if ( ! $sorties || ! $on_y_etait ) {
+		cimes_19_extension_noter( 'erreur', 'Sorties terminées', 'La catégorie d\'adresse « ' . ( $sorties ? 'on-y-etait' : 'sortie' ) . ' » n\'existe plus : les sorties terminées ne sont plus déplacées.' );
 		return;
 	}
 	$maintenant = new DateTimeImmutable( 'now', wp_timezone() );   // heure de Paris (Réglages > Général)
 	$aujourdhui = $maintenant->format( 'Y-m-d' );
-	$limite     = $maintenant->modify( '-' . (int) cimes_19_reglage( 'sorties_mois' ) . ' months' )->format( 'Y-m-d H:i:s' );
+	$mois       = (int) cimes_19_reglage( 'sorties_mois' );
+	$limite     = $maintenant->modify( "-$mois months" )->format( 'Y-m-d H:i:s' );
 	$articles   = get_posts(
 		array(
 			'post_type'    => 'post',
@@ -50,15 +54,22 @@ function cimes_19_deplacer_sorties_terminees() {
 		$fin = (string) get_post_meta( $article->ID, 'event_end', true );
 		if ( preg_match( '/^[1-9]\d{3}-\d{2}-\d{2}/', $fin ) ) {   // une vraie date (pas vide, pas « 0000-00-00 »)
 			$terminee = substr( $fin, 0, 10 ) < $aujourdhui;   // date seule : « 2026-11-25 » < « 2026-11-26 »
+			$raison   = 'finie le ' . mysql2date( 'd/m/Y', $fin );
 		} else {
 			$terminee = $article->post_date < $limite;          // pas de date : délai depuis la publication
+			$raison   = "sans date dans l'agenda, publiée il y a plus de $mois mois";
 		}
 		if ( ! $terminee ) {
 			continue;
 		}
 		wp_add_object_terms( $article->ID, $on_y_etait->term_id, 'category' );   // ajouter d'abord : l'article n'est jamais sans catégorie
+		if ( ! has_category( $on_y_etait->term_id, $article ) ) {   // WordPress ne dit pas si la base a refusé l'ajout ; refait la nuit suivante
+			cimes_19_extension_noter( 'erreur', 'Sorties terminées', "« $article->post_title » pas déplacée : l'ajout à « On y était » n'a pas été enregistré.", $article->ID );
+			continue;
+		}
 		wp_remove_object_terms( $article->ID, $sorties->term_id, 'category' );
 		update_post_meta( $article->ID, '_c19_sortie_terminee', $aujourdhui );
+		cimes_19_extension_noter( 'info', 'Sorties terminées', "« $article->post_title » passée dans « On y était » ($raison).", $article->ID );
 		++$deplaces;
 	}
 	if ( $deplaces ) {

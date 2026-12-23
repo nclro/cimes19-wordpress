@@ -6,6 +6,7 @@
  * - Sorties terminées (inc/sorties-terminees.php) : les passer ou non dans « On y était », et le délai pour une sortie
  *   sans date dans l'agenda.
  * - Bandeau d'information (inc/bandeau.php) : message en haut de toutes les pages, lien facultatif, dates d'affichage.
+ * En haut de la page, « Voir le journal » : ce que l'extension a fait et ses erreurs (inc/journal.php).
  *
  * Tout est gardé dans le réglage « c19_reglages ». Avant le premier enregistrement de la page, ce sont les valeurs de
  * CIMES_19_REGLAGES, celles d'avant cette page. Une tâche planifiée désactivée est retirée à la visite suivante du site,
@@ -126,11 +127,16 @@ add_action(
 // La page : chaque champ s'appelle c19_reglages[…], que WordPress enregistre (options.php) après
 // cimes_19_reglages_verifier.
 function cimes_19_reglages_page() {
+	if ( isset( $_GET['journal'] ) ) {
+		cimes_19_extension_journal_page();   // inc/journal.php
+		return;
+	}
 	$horaires = wp_get_schedules();
 	$bandeau  = cimes_19_reglage( 'bandeau' );
 	?>
 	<div class="wrap">
 		<h1>Cimes 19</h1>
+		<p><a href="<?php echo esc_url( cimes_19_extension_journal_adresse() ); ?>">Voir le journal</a> : ce que l'extension a fait toute seule, et ce qui n'a pas marché.</p>
 		<form method="post" action="options.php">
 			<?php settings_fields( 'cimes-19' ); ?>
 
@@ -216,10 +222,10 @@ function cimes_19_reglages_page() {
 	<?php
 }
 
-// Lien « Réglages » sous le nom de l'extension, dans Extensions.
+// Liens « Réglages » et « Journal » sous le nom de l'extension, dans Extensions.
 add_filter(
 	'plugin_action_links_' . plugin_basename( CIMES_19_EXTENSION ),
 	function ( $liens ) {
-		return array_merge( array( '<a href="' . menu_page_url( 'cimes-19', false ) . '">Réglages</a>' ), $liens );
+		return array_merge( array( '<a href="' . menu_page_url( 'cimes-19', false ) . '">Réglages</a>', '<a href="' . esc_url( cimes_19_extension_journal_adresse() ) . '">Journal</a>' ), $liens );
 	}
 );

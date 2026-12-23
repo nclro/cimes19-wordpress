@@ -31,10 +31,11 @@
  *    complet ».
  * 3. Sinon, le tableur reste affiché (ouvert sur le bon onglet quand la liste des onglets a pu être lue), avec une
  *    ligne qui dit pourquoi (« Google n'a pas répondu à temps : voici le tableur. ») ; la raison est aussi écrite
- *    dans la console du navigateur. C'est le cas pour une autre disposition (à la rentrée par exemple), une semaine
- *    qui ne peut pas être datée (ni d'après le nom de l'onglet, ni d'après les titres) ou plus ancienne que la
- *    précédente, et quand Google ne répond pas à temps (ATTENTE) ou que la liste des onglets ou la vue des colonnes
- *    visibles ne peut pas être lue : sans elle, des créneaux masqués seraient affichés comme s'ils existaient.
+ *    dans la console du navigateur, et signalée au site, dans le journal de l'extension. C'est le cas pour une autre
+ *    disposition (à la rentrée par exemple), une semaine qui ne peut pas être datée (ni d'après le nom de l'onglet,
+ *    ni d'après les titres) ou plus ancienne que la précédente, et quand Google ne répond pas à temps (ATTENTE) ou
+ *    que la liste des onglets ou la vue des colonnes visibles ne peut pas être lue : sans elle, des créneaux masqués
+ *    seraient affichés comme s'ils existaient.
  *    Chaque lecture chez Google qui échoue est refaite une fois, une seconde plus tard.
  * Sans JavaScript, la page reste telle qu'elle est dans l'éditeur.
  *
@@ -187,11 +188,14 @@
 	function lire( adresse, signal, deuxieme ) {
 		return fetch( adresse, signal ? { signal: signal } : {} ).then( function ( reponse ) {
 			if ( ! reponse.ok ) {
-				throw new Error( 'Réponse ' + reponse.status + ' de Google pour ' + adresse );
+				var refus = new Error( 'Réponse ' + reponse.status + ' de Google pour ' + adresse );
+				refus.code = reponse.status;
+				throw refus;
 			}
 			return reponse.text();
 		} ).catch( function ( erreur ) {
 			if ( deuxieme || ( signal && signal.aborted ) ) {
+				erreur.google = true;   // Google ou le réseau, pas une erreur de ce script
 				throw erreur;
 			}
 			return new Promise( function ( suite ) {
@@ -206,6 +210,15 @@
 		var erreur = new Error( raison );
 		erreur.raison = raison;
 		return erreur;
+	}
+
+	// Problème signalé au site, qui le note dans le journal de l'extension (inc/calendrier.php, où toute nouvelle raison
+	// est à ajouter). Rien pendant un essai (?c19-date).
+	function signaler( raison, code ) {
+		if ( ! window.c19Journal || ! navigator.sendBeacon || new URLSearchParams( location.search ).has( 'c19-date' ) ) {
+			return;
+		}
+		navigator.sendBeacon( window.c19Journal, new URLSearchParams( { action: 'cimes_19_calendrier', raison: raison, code: code || 0 } ) );
 	}
 
 	// ---------- Les semaines (noms des onglets) ----------
@@ -354,6 +367,7 @@
 		} );
 		if ( ! juste ) {
 			console.warn( 'Calendrier de la grimpe : cases fusionnées non lues (vue du tableur inattendue).' );
+			signaler( 'Cases fusionnées non lues' );
 		}
 		return juste ? fusions : {};
 	}
@@ -659,10 +673,11 @@
 		} ).then( function () {
 			statut.textContent = '';
 		}, function ( erreur ) {   // le tableur, comme avant, avec la raison au-dessus (et dans la console)
-			var raison = erreur.raison || ( signal && signal.aborted ? 'Google n\'a pas répondu à temps' : 'Lecture impossible chez Google' );
+			var raison = erreur.raison || ( signal && signal.aborted ? 'Google n\'a pas répondu à temps' : erreur.google ? 'Lecture impossible chez Google' : 'Erreur du script' );
 			if ( window.console ) {
 				console.warn( 'Calendrier de la grimpe, tableur affiché : ' + raison + ( erreur.raison ? '' : ' (' + erreur + ')' ) );
 			}
+			signaler( raison, erreur.code );
 			jours.textContent = '';
 			semaineTexte.textContent = '';
 			statut.textContent = raison + ( cadre ? ' : voici le tableur.' : '.' );

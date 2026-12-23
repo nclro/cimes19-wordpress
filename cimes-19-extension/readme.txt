@@ -53,6 +53,11 @@ calendrier) est dans le style.css du thème Cimes 19 : l'extension ne fait que l
   catégories du forum) et sorties terminées (activer ou non, délai pour une sortie sans date), gardés dans le réglage
   c19_reglages. Une tâche désactivée est retirée ; un intervalle changé est pris dès l'enregistrement de la page.
   Annonces réactivées : reprise aux annonces des 30 derniers jours, pas à toutes celles publiées pendant la pause.
+* Journal : inc/journal.php. Ce que l'extension a fait toute seule (Info : sorties passées dans « On y était »,
+  annonces importées, bandeau affiché ou enlevé) et ce qui n'a pas marché (Erreur : connexion au forum, annonce ou
+  image pas importée, calendrier Google illisible chez un visiteur, catégorie des sorties disparue, GitHub muet). Il
+  se lit dans Réglages > Cimes 19 > « Voir le journal » (ou Extensions > « Journal ») ; les 200 dernières lignes sont
+  gardées dans le réglage c19_journal, un message répété sur une seule ligne.
 * Cache : inc/cache.php. Le cache de WP Fastest Cache est vidé tout seul à l'enregistrement d'un menu (menu
   principal, pastilles) ou d'une composition (« Bandeau »…), et, CSS/JS minifiés compris, quand Quickdrawn le
   demande (envoi ou suppression d'un mur, mise à jour de Quickdrawn). Bandeau d'information : vidé quand on
@@ -79,7 +84,8 @@ c19-filtres, c19-calendrier, c19-cal__…, c19-alerte), que le thème place dans
 == Services extérieurs ==
 
 Le Calendrier de la grimpe lit, dans le navigateur de chaque visiteur de la page, le tableur Google public du club
-intégré à la page (docs.google.com) : rien n'est envoyé au-dehors depuis le serveur du site.
+intégré à la page (docs.google.com) : rien n'est envoyé au-dehors depuis le serveur du site. S'il ne peut pas le lire,
+il le signale au site lui-même, sans rien sur le visiteur, pour le journal.
 
 Toutes les heures (intervalle réglable, ou jamais, dans Réglages > Cimes 19), le serveur du site lit les annonces de
 sorties du forum FSGT (forum.montagne-escalade-fsgt.org), avec la clé d'API réglée dans WP Discourse, envoyée

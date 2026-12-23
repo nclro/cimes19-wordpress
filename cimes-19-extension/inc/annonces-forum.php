@@ -54,6 +54,9 @@
  * simplement pas, 2 heures après le 1er échec), avec un lien « Réessayer maintenant » ; s'il dure plus d'un jour, un courriel part une fois à l'adresse d'administration (Réglages > Général),
  * seulement depuis le vrai site (adresse cimes19.fr, CIMES_19_FORUM_VRAI_SITE : pas depuis une copie de test).
  *
+ * Journal (Réglages > Cimes 19 > « Voir le journal », inc/journal.php) : chaque brouillon créé, chaque passage raté dès
+ * le premier avec sa cause, les annonces sautées ou laissées de côté, les images pas copiées.
+ *
  * Récupération activée ou non, intervalle et catégories du forum : Réglages > Cimes 19 (inc/reglages.php). Désactivée,
  * elle n'a plus de tâche planifiée ni d'avertissement dans l'administration ; réactivée, elle reprend aux annonces des
  * 30 derniers jours, pas à toutes celles publiées pendant la pause.
@@ -200,7 +203,7 @@ function cimes_19_forum_noter_vu( $sujet, $cree, $laisse = null ) {
 	$etat['vus'][ (int) $sujet ] = (int) $cree;
 	unset( $etat['essais'][ $sujet ] );
 	if ( null !== $laisse ) {
-		$etat['laisses'][] = array( 'sujet' => (int) $sujet, 'titre' => cimes_19_forum_sans_4_octets( (string) $laisse ), 'quand' => time() );
+		$etat['laisses'][] = array( 'sujet' => (int) $sujet, 'titre' => $laisse, 'quand' => time() );
 	}
 	$etat['laisses'] = cimes_19_forum_laisses( $etat );
 	update_option( CIMES_19_FORUM_ETAT, $etat, false );
@@ -241,12 +244,20 @@ function cimes_19_forum_recuperer() {
 	if ( ! WP_Upgrader::create_lock( CIMES_19_FORUM_VERROU, 30 * MINUTE_IN_SECONDS ) ) {   // pris d'un coup : pas de course
 		return new WP_Error( 'en_cours', 'un passage est déjà en cours.' );   // pas un problème : non noté
 	}
+	$en_panne = isset( cimes_19_forum_etat()['erreur'] );
 	$resultat = cimes_19_forum_importer();
 	WP_Upgrader::release_lock( CIMES_19_FORUM_VERROU );
 	cimes_19_forum_noter_resultat( $resultat );
+	if ( $en_panne && ! is_wp_error( $resultat ) ) {
+		cimes_19_forum_journal( 'info', 'Les annonces du forum sont de nouveau récupérées.' );
+	}
 	return $resultat;
 }
 add_action( 'cimes_19_annonces_forum', 'cimes_19_forum_recuperer' );
+
+function cimes_19_forum_journal( $niveau, $message, $article = 0 ) {
+	cimes_19_extension_noter( $niveau, 'Annonces du forum', ucfirst( $message ), $article );   // inc/journal.php
+}
 
 // Prolonge le verrou : 30 minutes à partir de maintenant (à chaque annonce et à chaque copie de fichier).
 function cimes_19_forum_verrouiller() {
@@ -292,7 +303,7 @@ function cimes_19_forum_importer() {
 					continue;   // trop ancien, déjà vu, d'une sous-catégorie ou masqué sur le forum
 				}
 				$nouveaux[ $id ] = $cree;
-				$titres[ $id ]   = (string) ( $sujet['title'] ?? '' );
+				$titres[ $id ]   = cimes_19_forum_sans_4_octets( (string) ( $sujet['title'] ?? '' ) );
 			}
 			if ( ! $sujets || empty( $liste['topic_list']['more_topics_url'] ) || strtotime( end( $sujets )['created_at'] ?? '' ) < $etat['depuis'] ) {
 				break;
@@ -306,32 +317,45 @@ function cimes_19_forum_importer() {
 	$crees = 0;
 	foreach ( array_slice( array_keys( $nouveaux ), 0, CIMES_19_FORUM_PAR_PASSAGE ) as $id ) {
 		cimes_19_forum_verrouiller();
-		if ( cimes_19_forum_articles_du_sujet( $id, $connexion ) ) {
-			cimes_19_forum_noter_vu( $id, $nouveaux[ $id ] );   // déjà sur le site
+		$annonce = "annonce « $titres[$id] » (sujet n° $id)";   // pour le journal et les messages d'erreur
+		$deja = cimes_19_forum_articles_du_sujet( $id, $connexion );
+		if ( $deja ) {
+			cimes_19_forum_noter_vu( $id, $nouveaux[ $id ] );
+			cimes_19_forum_journal( 'info', "$annonce pas importée : déjà sur le site.", array_key_first( $deja ) );
 			continue;
 		}
 		if ( cimes_19_forum_noter_essai( $id ) > CIMES_19_FORUM_ESSAIS ) {
 			cimes_19_forum_noter_vu( $id, $nouveaux[ $id ], $titres[ $id ] );   // ratée à chaque passage : laissée de côté, signalée
+			cimes_19_forum_journal( 'erreur', $annonce . ' laissée de côté après ' . CIMES_19_FORUM_ESSAIS . ' passages ratés : à recopier à la main si besoin.' );
 			continue;
 		}
 		$sujet = cimes_19_forum_lire( '/t/' . $id . '.json' );
 		if ( is_wp_error( $sujet ) && 'introuvable' === $sujet->get_error_code() ) {
 			cimes_19_forum_noter_vu( $id, $nouveaux[ $id ] );   // supprimé entre-temps sur le forum
+			cimes_19_forum_journal( 'info', "$annonce pas importée : le forum ne la trouve plus." );
 			continue;
 		}
-		if ( is_wp_error( $sujet ) ) {
+		if ( is_wp_error( $sujet ) ) {   // passage arrêté : les annonces restantes seront prises au suivant
 			if ( in_array( $sujet->get_error_code(), array( 'cle', 'injoignable' ), true ) ) {
 				cimes_19_forum_noter_essai( $id, -1 );   // la clé ou une panne passagère du forum, pas l'annonce : essai non compté
+				return $sujet;
 			}
-			return $sujet;   // les annonces restantes seront prises au passage suivant
+			return new WP_Error( $sujet->get_error_code(), "$annonce : " . $sujet->get_error_message() );
 		}
-		// 0 : reprise d'une annonce déjà sur le site, rien à créer
-		$article = cimes_19_forum_reprise( $sujet ) ? 0 : cimes_19_forum_brouillon( $sujet, $sorties->term_id, $connexion );
+		$reprise = cimes_19_forum_reprise( $sujet );   // reprise d'une annonce déjà sur le site : rien à créer
+		$article = $reprise ? 0 : cimes_19_forum_brouillon( $sujet, $sorties->term_id, $connexion );
 		if ( is_wp_error( $article ) ) {
-			return $article;
+			return new WP_Error( $article->get_error_code(), "$annonce : " . $article->get_error_message() );
 		}
 		cimes_19_forum_noter_vu( $id, $nouveaux[ $id ] );
-		$crees += $article ? 1 : 0;
+		if ( $reprise ) {
+			cimes_19_forum_journal( 'info', "$annonce pas importée : reprise d'une annonce déjà sur le site (même auteur, mêmes dates).", $reprise );
+		} elseif ( $article ) {
+			cimes_19_forum_journal( 'info', "$annonce importée en brouillon.", $article );
+			++$crees;
+		} else {
+			cimes_19_forum_journal( 'erreur', "$annonce pas importée : le forum n'en donne plus le titre ou le 1er message." );
+		}
 	}
 	if ( $illisibles ) {   // date de départ gardée : rien ne sera perdu de la catégorie illisible
 		$categorie = array_key_first( $illisibles );
@@ -430,6 +454,7 @@ function cimes_19_forum_effacer_inacheves() {
 		)
 	);
 	foreach ( $restes as $article ) {
+		cimes_19_forum_journal( 'erreur', '« ' . get_post_field( 'post_title', $article ) . ' » : brouillon resté inachevé (passage interrompu ou enregistrement refusé), effacé.' );
 		foreach ( get_attached_media( '', $article ) as $media ) {
 			wp_delete_attachment( $media->ID, true );
 		}
@@ -463,6 +488,9 @@ function cimes_19_forum_brouillon( $sujet, $categorie, $connexion ) {
 		return new WP_Error( 'site', "le brouillon n'a pas pu être créé (" . $article->get_error_message() . ').' );
 	}
 	$annonce = cimes_19_forum_preparer( $sujet, $connexion, $article );   // texte, images copiées, dates
+	if ( $annonce['ratees'] ) {   // une seule ligne, la raison avant l'adresse, parfois très longue
+		cimes_19_forum_journal( 'erreur', "« $annonce[titre] » : " . count( $annonce['ratees'] ) . ' image(s) ou pièce(s) jointe(s) pas copiée(s). La première (' . reset( $annonce['ratees'] ) . ') : ' . array_key_first( $annonce['ratees'] ), $article );
+	}
 	$photo   = $annonce['images'][0] ?? $annonce['photo'];   // 1re image de l'annonce, sinon photo du lieu
 	if ( $photo ) {
 		set_post_thumbnail( $article, $photo );
@@ -522,6 +550,7 @@ function cimes_19_forum_preparer( $sujet, $connexion, $article = 0 ) {
 		'texte'      => $contenu,
 		'contenu'    => $contenu . "\n\n" . get_comment_delimited_block_content( 'core/paragraph', array(), "\n<p><a href=\"" . esc_url( $adresse ) . "\">Inscriptions et questions sur le forum FSGT →</a></p>\n" ),
 		'images'     => $blocs->images,
+		'ratees'     => $blocs->ratees,
 		'photo'      => $blocs->images ? 0 : cimes_19_forum_photo_du_lieu( $sujet['title'] ),   // annonce sans image : photo du lieu
 		'dates'      => $dates,
 	);
@@ -704,6 +733,7 @@ class Cimes_19_Forum_Blocs {
 	private const ICONE = 48;
 
 	public $images    = array();   // n° des images copiées, dans l'ordre (la 1re devient l'image mise en avant) ; en simulation, leurs adresses
+	public $ratees    = array();   // images et pièces jointes pas copiées : adresse => raison
 	public $evenement = null;      // dates de l'évènement du forum, s'il y en a un (format d'Event Post)
 	private $forum;                // adresse du forum
 	private $entetes;              // en-têtes de connexion au forum (clé d'API) : envoyés seulement au forum
@@ -1097,10 +1127,18 @@ class Cimes_19_Forum_Blocs {
 		$nom    = pathinfo( '' !== $nom ? $nom : basename( $chemin ), PATHINFO_FILENAME );
 		$nom    = sanitize_file_name( preg_replace( '/[\x{10000}-\x{10FFFF}]/u', '', $nom ) . '.' . $type );   // sans émoji : refusé par la base
 		clearstatcache( true, $fichier );
-		$trop   = filesize( $fichier ) >= CIMES_19_FORUM_TAILLE_MAX;   // fichier coupé à la taille maximale : pas gardé
-		$media  = $trop || is_wp_error( $reponse ) || 200 !== (int) wp_remote_retrieve_response_code( $reponse ) ? 0
-			: media_handle_sideload( array( 'name' => $nom, 'tmp_name' => $fichier ), $this->article );
-		if ( ! $media || is_wp_error( $media ) ) {
+		$code   = (int) wp_remote_retrieve_response_code( $reponse );
+		if ( is_wp_error( $reponse ) ) {
+			$media = $reponse;
+		} elseif ( 200 !== $code ) {
+			$media = new WP_Error( 'reponse', "erreur $code" );
+		} elseif ( filesize( $fichier ) >= CIMES_19_FORUM_TAILLE_MAX ) {   // fichier coupé à la taille maximale : pas gardé
+			$media = new WP_Error( 'taille', 'plus de ' . size_format( CIMES_19_FORUM_TAILLE_MAX ) );
+		} else {
+			$media = media_handle_sideload( array( 'name' => $nom, 'tmp_name' => $fichier ), $this->article );
+		}
+		if ( is_wp_error( $media ) ) {
+			$this->ratees[ $adresse ] = $media->get_error_message();
 			wp_delete_file( $fichier );
 			return 0;
 		}
@@ -1198,6 +1236,7 @@ function cimes_19_forum_noter_resultat( $resultat ) {
 		update_option( CIMES_19_FORUM_ETAT, $etat, false );
 		return;
 	}
+	cimes_19_forum_journal( 'erreur', $resultat->get_error_message() );
 	$avant          = $etat['erreur'] ?? array();
 	$etat['erreur'] = array(
 		'cause'    => $resultat->get_error_code(),
@@ -1210,10 +1249,13 @@ function cimes_19_forum_noter_resultat( $resultat ) {
 		$etat['erreur']['courriel'] = wp_mail(
 			get_option( 'admin_email' ),
 			'[Cimes 19] Les annonces du forum ne sont plus récupérées',
-			"Bonjour,\n\nDepuis le " . cimes_19_forum_date( $etat['erreur']['depuis'] ) . ', le site ' . home_url() . " n'arrive plus à lire les annonces de sorties du forum FSGT : " . $etat['erreur']['message']
+			"Bonjour,\n\nDepuis le " . cimes_19_forum_date( $etat['erreur']['depuis'] ) . ', le site ' . home_url() . " n'arrive plus à lire les annonces de sorties du forum FSGT : " . html_entity_decode( $etat['erreur']['message'], ENT_QUOTES, 'UTF-8' )
 			. "\n\nLes nouvelles annonces concernées ne deviennent plus des brouillons. Rien n'est perdu : elles seront récupérées dès que le problème sera réglé.\n\n"
 			. 'Que faire : ' . cimes_19_forum_conseil( $etat['erreur']['cause'] ) . "\n\nCe message n'est envoyé qu'une fois. Tant que le problème dure, il est aussi affiché en haut de l'administration du site, avec un lien « Réessayer maintenant ».\n"
 		);
+		if ( ! $etat['erreur']['courriel'] ) {
+			cimes_19_forum_journal( 'erreur', "Le courriel qui signale la panne n'a pas pu être envoyé." );
+		}
 	}
 	update_option( CIMES_19_FORUM_ETAT, $etat, false );
 }

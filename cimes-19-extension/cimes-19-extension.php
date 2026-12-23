@@ -21,8 +21,9 @@ defined( 'ABSPATH' ) || exit;
 // Fichier principal de l'extension. Le thème Cimes 19 regarde si cette constante existe pour savoir si l'extension est là.
 const CIMES_19_EXTENSION = __FILE__;
 
-// Les mises à jour depuis GitHub, chargées tout de suite : même avec un ancien thème, l'extension doit pouvoir se mettre
-// à jour.
+// Les mises à jour depuis GitHub, et le journal où elles notent leurs erreurs, chargés tout de suite : même avec un ancien
+// thème, l'extension doit pouvoir se mettre à jour.
+require __DIR__ . '/inc/journal.php';
 require __DIR__ . '/inc/mises-a-jour.php';
 
 // Les autres fichiers de inc/ sont chargés une fois le thème chargé. Les thèmes d'avant cette extension (jusqu'à la 1.5.10, sur

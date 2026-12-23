@@ -4,7 +4,8 @@
  * les montre dans Extensions et dans Tableau de bord > Mises à jour, et les installe comme les autres, toutes seules si
  * « Activer les mises à jour auto » est cliqué en face de l'extension. La dernière release est demandée à GitHub quand
  * WordPress cherche des mises à jour (deux fois par jour, et à l'ouverture de ces pages). Si GitHub ne répond pas,
- * aucune mise à jour n'est proposée. Chargé même avec un ancien thème Cimes 19, pour que l'extension se mette à jour.
+ * aucune mise à jour n'est proposée, et le journal le dit (inc/journal.php). Chargé même avec un ancien thème
+ * Cimes 19, pour que l'extension se mette à jour.
  * Repris de l'extension Quickdrawn (dépôt nclro/wp-quickdrawn, quickdrawn/inc/updates.php).
  */
 
@@ -45,7 +46,12 @@ function cimes_19_extension_mise_a_jour( $release ) {
 function cimes_19_extension_derniere_release() {
 	// Un user-agent à elle : celui de WordPress donnerait à GitHub l'adresse du site.
 	$reponse = wp_remote_get( CIMES_19_EXTENSION_DERNIERE_RELEASE, array( 'user-agent' => 'Cimes 19' ) );
-	return 200 === wp_remote_retrieve_response_code( $reponse ) ? json_decode( wp_remote_retrieve_body( $reponse ), true ) : array();
+	$code    = wp_remote_retrieve_response_code( $reponse );
+	if ( 200 !== $code ) {
+		cimes_19_extension_noter( 'erreur', 'Mises à jour', "GitHub n'a pas donné la dernière version de l'extension (" . ( is_wp_error( $reponse ) ? $reponse->get_error_message() : "erreur $code" ) . ').' );
+		return array();
+	}
+	return json_decode( wp_remote_retrieve_body( $reponse ), true );
 }
 
 add_filter(
